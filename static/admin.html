@@ -104,7 +104,9 @@
             <th>Fees Paid</th>
           </tr>
         </thead>
-        <tbody id="allMembersBody" class="divide-y divide-zinc-800"></tbody>
+        <tbody id="allMembersBody" class="divide-y divide-zinc-800">
+          <tr><td colspan="4" class="py-4 text-center text-zinc-500">Loading members...</td></tr>
+        </tbody>
       </table>
     </div>
   </div>
@@ -134,14 +136,12 @@
     }
 
     async function loadDashboard() {
-      const [statsRes, expRes, allRes] = await Promise.all([
+      const [statsRes, expRes] = await Promise.all([
         fetch('/api/stats'),
-        fetch('/api/members/expiring?days=3'),
-        fetch('/api/members')
+        fetch('/api/members/expiring?days=3')
       ]);
       const stats = await statsRes.json();
       const expiring = await expRes.json();
-      const allMembers = await allRes.json();
 
       document.getElementById('statTotal').textContent = stats.total_members;
       document.getElementById('statExpiring').textContent = stats.expiring_count;
@@ -163,15 +163,6 @@
           </td>
         </tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-zinc-500">All memberships are up to date!</td></tr>';
 
-      document.getElementById('allMembersBody').innerHTML = allMembers.map(m => `
-        <tr>
-          <td class="py-3 font-medium">${m.name}</td>
-          <td class="text-zinc-400">${m.phone}</td>
-          <td class="text-zinc-400">${m.expiry_date}</td>
-          <td class="text-emerald-400">₹${m.amount_paid ?? 0}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="4" class="py-4 text-center text-zinc-500">No members yet.</td></tr>';
-
       const ctx = document.getElementById('peakChart').getContext('2d');
       if (chart) chart.destroy();
       chart = new Chart(ctx, {
@@ -182,6 +173,29 @@
         },
         options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
       });
+
+      // Safely load All Members table without breaking the chart
+      const allBody = document.getElementById('allMembersBody');
+      try {
+        const allRes = await fetch('/api/members');
+        if (allRes.ok) {
+          const allMembers = await allRes.json();
+          const list = Array.isArray(allMembers) ? allMembers : (allMembers.members || []);
+          allBody.innerHTML = list.map(m => `
+            <tr>
+              <td class="py-3 font-medium">${m.name}</td>
+              <td class="text-zinc-400">${m.phone}</td>
+              <td class="text-zinc-400">${m.expiry_date}</td>
+              <td class="text-emerald-400">₹${m.amount_paid ?? 0}</td>
+            </tr>
+          `).join('') || '<tr><td colspan="4" class="py-4 text-center text-zinc-500">No members yet.</td></tr>';
+        } else {
+          allBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-zinc-500">All members endpoint not available yet.</td></tr>';
+        }
+      } catch (err) {
+        console.error('Could not load all members:', err);
+        allBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-rose-400">Could not load members list.</td></tr>';
+      }
     }
 
     async function renew(id) {
