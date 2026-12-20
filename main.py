@@ -66,6 +66,30 @@ def serve_admin_page():
 def health():
     return {"status": "ok"}
 
+@app.get("/api/members")
+def list_all_members(db: Session = Depends(get_db)):
+    members = db.query(models.Member).order_by(models.Member.name.asc()).all()
+    today = date.today()
+    # Sum total fees paid per member from the Payment table
+    payments = (
+        db.query(models.Payment.member_id, func.coalesce(func.sum(models.Payment.amount), 0))
+        .group_by(models.Payment.member_id)
+        .all()
+    )
+    paid_map = {member_id: total for member_id, total in payments}
+    return [
+        {
+            "id": m.id,
+            "name": m.name,
+            "phone": m.phone,
+            "plan_name": m.plan_name,
+            "expiry_date": str(m.expiry_date),
+            "days_left": (m.expiry_date - today).days,
+            "amount_paid": paid_map.get(m.id, 0),
+        }
+        for m in members
+    ]
+
 @app.post("/api/members")
 def create_member(member: schemas.MemberCreate, db: Session = Depends(get_db)):
     if db.query(models.Member).filter(models.Member.phone == member.phone).first():
