@@ -52,14 +52,21 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Phone Number (10 digits)</label>
-            <input name="phone" required placeholder="e.g. 9876543210"
+            <input name="phone" required maxlength="10" placeholder="e.g. 9876543210"
               class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
           </div>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">Membership Expiry Date (Plan End Date)</label>
-            <input name="expiry_date" type="date" required
+            <label class="block text-xs text-zinc-400 mb-1">Membership Expiry Date (Type manually)</label>
+            <input id="expiryInput" name="expiry_date" type="text" required
+              placeholder="DD-MM-YYYY (e.g. 20-01-2027)"
               class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <div class="flex gap-1.5 mt-1.5">
+              <button type="button" onclick="setPlan(1)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300">+1 Mo</button>
+              <button type="button" onclick="setPlan(3)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300">+3 Mo</button>
+              <button type="button" onclick="setPlan(12)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300">+1 Yr</button>
+            </div>
+            <p id="dateError" class="hidden text-[11px] text-rose-400 mt-1">Please type date as DD-MM-YYYY (e.g. 20-01-2027)</p>
           </div>
 
           <div>
@@ -88,6 +95,28 @@
 
   <script>
     let chart;
+
+    function setPlan(months) {
+      const d = new Date();
+      d.setMonth(d.getMonth() + months);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      document.getElementById('expiryInput').value = `${dd}-${mm}-${yyyy}`;
+      document.getElementById('dateError').classList.add('hidden');
+    }
+
+    function parseManualDate(raw) {
+      const cleaned = raw.trim().replace(/[\/\.]/g, '-');
+      const parts = cleaned.split('-');
+      if (parts.length !== 3) return null;
+      const [dd, mm, yyyy] = parts;
+      if (yyyy.length !== 4 || isNaN(Date.parse(`${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`))) {
+        return null;
+      }
+      return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+    }
+
     async function loadDashboard() {
       const [statsRes, expRes] = await Promise.all([
         fetch('/api/stats'),
@@ -140,13 +169,22 @@
     document.getElementById('addForm').onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const isoDate = parseManualDate(fd.get('expiry_date'));
+      const errBox = document.getElementById('dateError');
+
+      if (!isoDate) {
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+
       await fetch('/api/members', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: fd.get('name'),
           phone: fd.get('phone'),
-          expiry_date: fd.get('expiry_date'),
+          expiry_date: isoDate,
           amount_paid: Number(fd.get('amount_paid'))
         })
       });
