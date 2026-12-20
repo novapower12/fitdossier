@@ -16,4 +16,63 @@
       <a href="/admin" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg border border-zinc-700 transition">Owner Dashboard →</a>
     </div>
 
-    <div class="bg-zinc-950
+    <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-5 mb-6 text-center">
+      <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Live Occupancy</p>
+      <div class="text-5xl font-extrabold text-white" id="crowdCount">--</div>
+      <span id="crowdBadge" class="inline-block mt-2 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-400">Loading...</span>
+      <p class="text-[11px] text-zinc-500 mt-2">Auto-expires forgotten check-outs after 90 min</p>
+    </div>
+
+    <label class="block text-xs text-zinc-400 mb-1.5">Registered Phone Number</label>
+    <input id="phoneInput" type="tel" value="9876543210" placeholder="Enter 10-digit phone"
+      class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500 mb-3" />
+
+    <div class="grid grid-cols-2 gap-3">
+      <button onclick="handleAction('checkin')" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-3 rounded-xl transition">Check In</button>
+      <button onclick="handleAction('checkout')" class="bg-zinc-800 hover:bg-zinc-700 text-white font-semibold py-3 rounded-xl border border-zinc-700 transition">Check Out</button>
+    </div>
+
+    <div id="statusBox" class="hidden mt-4 p-3 rounded-xl text-sm border"></div>
+
+    <div class="mt-6 pt-4 border-t border-zinc-800 text-[11px] text-zinc-500 flex justify-between">
+      <span>Demo: 9876543210 (Active) / 9876543212 (Expired)</span>
+      <a href="/docs" class="text-emerald-400 hover:underline">API Docs</a>
+    </div>
+  </div>
+
+  <script>
+    async function loadCrowd() {
+      const res = await fetch('/api/crowd/live');
+      const data = await res.json();
+      document.getElementById('crowdCount').textContent = data.count;
+      const badge = document.getElementById('crowdBadge');
+      badge.textContent = `${data.level} Crowd`;
+      badge.className = 'inline-block mt-2 px-3 py-1 text-xs font-semibold rounded-full ' +
+        (data.level === 'Low' ? 'bg-emerald-500/20 text-emerald-400' :
+         data.level === 'Moderate' ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400');
+    }
+
+    async function handleAction(type) {
+      const phone = document.getElementById('phoneInput').value.trim();
+      const box = document.getElementById('statusBox');
+      box.classList.remove('hidden');
+      const res = await fetch(`/api/${type}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        box.className = 'mt-4 p-3 rounded-xl text-sm border bg-rose-500/10 border-rose-500/40 text-rose-300';
+        box.textContent = data.detail || 'Action failed';
+        return;
+      }
+      box.className = 'mt-4 p-3 rounded-xl text-sm border bg-emerald-500/10 border-emerald-500/40 text-emerald-300';
+      box.textContent = data.note || data.message;
+      loadCrowd();
+    }
+    loadCrowd();
+    setInterval(loadCrowd, 15000);
+  </script>
+</body>
+</html>
