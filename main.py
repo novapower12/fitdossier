@@ -11,6 +11,12 @@ from database import engine, SessionLocal, get_db
 
 # Automatically creates the 3 tables in SQLite/Postgres if they don't exist yet
 models.Base.metadata.create_all(bind=engine)
+from sqlalchemy import text
+
+with engine.connect() as conn:
+    conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS google_id VARCHAR UNIQUE;"))
+    conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS email VARCHAR;"))
+    conn.commit()
 
 app = FastAPI(title="GymPulse API", version="1.0.0")
 app.mount("/static", StaticFiles(directory="static"), name="static")
