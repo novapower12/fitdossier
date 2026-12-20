@@ -8,10 +8,12 @@ class Member(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
-    phone = Column(String, unique=True, index=True, nullable=False)  # Unique check-in ID
+    google_id = Column(String, unique=True, index=True, nullable=True)
+    email = Column(String, unique=True, index=True, nullable=True)
+    phone = Column(String, unique=True, index=True, nullable=True)
     plan_name = Column(String, default="1 Month")
     expiry_date = Column(Date, nullable=False)
-    is_active = Column(Boolean, default=True)
+    is_active = Column(Boolean, default=True) 
 
     attendance = relationship("Attendance", back_populates="member", cascade="all, delete-orphan")
     payments = relationship("Payment", back_populates="member", cascade="all, delete-orphan")

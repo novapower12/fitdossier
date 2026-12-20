@@ -6,37 +6,73 @@
   <title>GymPulse — Live Crowd & Check-In</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col items-center justify-center p-4">
-  <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-2xl">
-    <div class="flex items-center justify-between mb-6">
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+    <div class="flex items-center justify-between mb-5">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-emerald-400">GymPulse</h1>
-        <p class="text-xs text-zinc-400">Live Crowd & QR Attendance</p>
+        <h1 class="text-2xl font-bold text-emerald-400">GymPulse</h1>
+        <p class="text-xs text-zinc-400">Live Occupancy & Smart Check-In</p>
       </div>
-      <a href="/admin" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg border border-zinc-700 transition">Owner Dashboard →</a>
+      <a href="/admin" class="text-xs text-zinc-400 hover:text-emerald-400 border border-zinc-800 px-2.5 py-1 rounded-lg">Admin</a>
     </div>
 
-    <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-5 mb-6 text-center">
-      <p class="text-xs uppercase tracking-widest text-zinc-400 mb-1">Live Occupancy</p>
-      <div class="text-5xl font-extrabold text-white" id="crowdCount">--</div>
-      <span id="crowdBadge" class="inline-block mt-2 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-400">Loading...</span>
+    <!-- Live Crowd Card -->
+    <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-5 text-center mb-5">
+      <p class="text-xs uppercase tracking-widest text-zinc-400">Live Occupancy</p>
+      <p id="crowdCount" class="text-5xl font-extrabold my-2">--</p>
+      <span id="crowdLevel" class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400">Loading...</span>
       <p class="text-[11px] text-zinc-500 mt-2">Auto-expires forgotten check-outs after 90 min</p>
     </div>
 
-    <label class="block text-xs text-zinc-400 mb-1.5">Registered Phone Number</label>
-    <input id="phoneInput" type="tel" value="9876543210" placeholder="Enter 10-digit phone"
-      class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500 mb-3" />
-
-    <div class="grid grid-cols-2 gap-3">
-      <button onclick="handleAction('checkin')" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-3 rounded-xl transition">Check In</button>
-      <button onclick="handleAction('checkout')" class="bg-zinc-800 hover:bg-zinc-700 text-white font-semibold py-3 rounded-xl border border-zinc-700 transition">Check Out</button>
+    <!-- 1. Logged-Out View: Google Sign-In -->
+    <div id="loggedOutView" class="hidden space-y-3 text-center">
+      <p class="text-xs text-zinc-400">Sign in once with Google to mark attendance with 1 tap every day.</p>
+      <a href="/auth/login"
+        class="flex items-center justify-center gap-2 w-full bg-white hover:bg-zinc-200 text-zinc-900 font-semibold py-2.5 rounded-xl text-sm transition">
+        Continue with Google
+      </a>
     </div>
 
-    <div id="statusBox" class="hidden mt-4 p-3 rounded-xl text-sm border"></div>
+    <!-- 2. Logged-In View -->
+    <div id="loggedInView" class="hidden space-y-4">
+      <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl p-3">
+        <div>
+          <p id="memberName" class="text-sm font-semibold">--</p>
+          <p id="memberStreak" class="text-[11px] text-emerald-400">0 workouts this week</p>
+        </div>
+        <a href="/auth/logout" class="text-[11px] text-zinc-400 hover:text-rose-400">Sign out</a>
+      </div>
 
-    <div class="mt-6 pt-4 border-t border-zinc-800 text-[11px] text-zinc-500 flex justify-between">
-      <span>Demo: 9876543210 (Active) / 9876543212 (Expired)</span>
-      <a href="/docs" class="text-emerald-400 hover:underline">API Docs</a>
+      <!-- Expiry Banner -->
+      <div id="expiryBanner" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
+
+      <!-- Attendance Streak & Holiday Updates (WhatsApp Prompt) -->
+      <div id="phonePromptCard" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 space-y-2.5">
+        <p class="text-xs font-semibold text-emerald-300">Attendance Streak & Holiday Updates</p>
+        <p class="text-[11px] text-zinc-300">
+          Enter your WhatsApp number to unlock weekly workout streak reports and instant gym holiday alerts.
+        </p>
+        <form id="phoneForm" class="flex gap-2">
+          <input id="phoneInput" type="tel" required maxlength="10" placeholder="10-digit WhatsApp"
+            class="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold px-3 py-2 rounded-lg text-xs">
+            Unlock
+          </button>
+        </form>
+        <p id="phoneMsg" class="hidden text-[11px]"></p>
+      </div>
+
+      <!-- 1-Tap Check-In / Check-Out -->
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="doCheckIn()" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 rounded-xl text-sm transition">
+          Check In
+        </button>
+        <button onclick="doCheckOut()" class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+          Check Out
+        </button>
+      </div>
+
+      <div id="statusBox" class="hidden text-xs rounded-xl px-3 py-2.5 border"></div>
     </div>
   </div>
 
@@ -45,34 +81,92 @@
       const res = await fetch('/api/crowd/live');
       const data = await res.json();
       document.getElementById('crowdCount').textContent = data.count;
-      const badge = document.getElementById('crowdBadge');
-      badge.textContent = `${data.level} Crowd`;
-      badge.className = 'inline-block mt-2 px-3 py-1 text-xs font-semibold rounded-full ' +
-        (data.level === 'Low' ? 'bg-emerald-500/20 text-emerald-400' :
-         data.level === 'Moderate' ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400');
+      document.getElementById('crowdLevel').textContent = `${data.level} Crowd`;
     }
 
-    async function handleAction(type) {
-      const phone = document.getElementById('phoneInput').value.trim();
+    async function loadMe() {
+      const res = await fetch('/api/me');
+      const me = await res.json();
+
+      if (!me.logged_in) {
+        document.getElementById('loggedOutView').classList.remove('hidden');
+        document.getElementById('loggedInView').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('loggedOutView').classList.add('hidden');
+      document.getElementById('loggedInView').classList.remove('hidden');
+      document.getElementById('memberName').textContent = me.name;
+      document.getElementById('memberStreak').textContent = `🔥 ${me.weekly_visits} workout${me.weekly_visits === 1 ? '' : 's'} this week`;
+
+      const banner = document.getElementById('expiryBanner');
+      if (me.days_left < 0) {
+        banner.className = 'text-xs rounded-xl px-3 py-2 border bg-rose-500/10 border-rose-500/40 text-rose-300';
+        banner.textContent = `Plan expired ${Math.abs(me.days_left)} day(s) ago (${me.expiry_date}).`;
+        banner.classList.remove('hidden');
+      } else if (me.days_left <= 3) {
+        banner.className = 'text-xs rounded-xl px-3 py-2 border bg-amber-500/10 border-amber-500/40 text-amber-300';
+        banner.textContent = `Only ${me.days_left} day(s) left on your plan (${me.expiry_date}).`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      if (!me.phone) {
+        document.getElementById('phonePromptCard').classList.remove('hidden');
+      } else {
+        document.getElementById('phonePromptCard').classList.add('hidden');
+      }
+    }
+
+    function showStatus(msg, ok = true) {
       const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = ok
+        ? 'text-xs rounded-xl px-3 py-2.5 border bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+        : 'text-xs rounded-xl px-3 py-2.5 border bg-rose-500/10 border-rose-500/40 text-rose-300';
       box.classList.remove('hidden');
-      const res = await fetch(`/api/${type}`, {
+    }
+
+    async function doCheckIn() {
+      const res = await fetch('/api/checkin/me', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) return showStatus(data.detail || 'Check-in failed', false);
+      showStatus(data.note, data.status !== 'expired');
+      loadCrowd();
+      loadMe();
+    }
+
+    async function doCheckOut() {
+      const res = await fetch('/api/checkout/me', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) return showStatus(data.detail || 'Check-out failed', false);
+      showStatus(data.message, true);
+      loadCrowd();
+    }
+
+    document.getElementById('phoneForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const phone = document.getElementById('phoneInput').value.trim();
+      const msg = document.getElementById('phoneMsg');
+      const res = await fetch('/api/me/phone', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone })
       });
       const data = await res.json();
       if (!res.ok) {
-        box.className = 'mt-4 p-3 rounded-xl text-sm border bg-rose-500/10 border-rose-500/40 text-rose-300';
-        box.textContent = data.detail || 'Action failed';
+        msg.textContent = data.detail || 'Invalid number';
+        msg.className = 'text-[11px] text-rose-400';
+        msg.classList.remove('hidden');
         return;
       }
-      box.className = 'mt-4 p-3 rounded-xl text-sm border bg-emerald-500/10 border-emerald-500/40 text-emerald-300';
-      box.textContent = data.note || data.message;
-      loadCrowd();
-    }
+      document.getElementById('phonePromptCard').classList.add('hidden');
+      showStatus(data.message, true);
+    };
+
     loadCrowd();
-    setInterval(loadCrowd, 15000);
+    loadMe();
   </script>
 </body>
 </html>
