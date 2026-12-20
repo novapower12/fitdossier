@@ -1,0 +1,181 @@
+from datetime import datetime, date, timedelta
+from urllib.parse import quote
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
+from sqlalchemy import func
+
+import models, schemas
+from database import engine, SessionLocal, get_db
+
+# Automatically creates the 3 tables in SQLite/Postgres if they don't exist yet
+models.Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="GymPulse API", version="1.0.0")
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+# Auto-seeds realistic sample data once so recruiters never see an empty dashboard
+def seed_demo_data():
+    db = SessionLocal()
+    try:
+        if db.query(models.Member).count() == 0:
+            today = date.today()
+            demo_members = [
+                ("Aarav Sharma", "9876543210", "3 Months", today + timedelta(days=45)),
+                ("Priya Verma", "9876543211", "1 Month", today + timedelta(days=2)),   # Expiring soon
+                ("Rohan Singh", "9876543212", "1 Month", today - timedelta(days=3)),   # Expired
+                ("Sneha Patel", "9876543213", "6 Months", today + timedelta(days=120)),
+                ("Vikram Rao", "9876543214", "1 Month", today + timedelta(days=1)),    # Expiring soon
+                ("Karan Mehta", "9876543215", "3 Months", today + timedelta(days=18)),
+                ("Neha Gupta", "9876543216", "1 Month", today - timedelta(days=1)),    # Expired
+            ]
+            created = []
+            for name, phone, plan, exp in demo_members:
+                m = models.Member(name=name, phone=phone, plan_name=plan, expiry_date=exp)
+                db.add(m)
+                db.flush()
+                db.add(models.Payment(member_id=m.id, amount=1500 if "3" in plan else 1000, months_added=1))
+                created.append(m)
+
+            # Seed 4 active check-ins so Live Crowd starts at 4
+            now = datetime.utcnow()
+            for idx in [0, 1, 3, 5]:
+                db.add(models.Attendance(member_id=created[idx].id, check_in_time=now - timedelta(minutes=25 + idx * 5)))
+
+            # Seed past visits for the Peak Hours chart
+            sample_hours = [6, 6, 7, 7, 7, 8, 9, 17, 18, 18, 18, 18, 19, 19, 19, 20, 20, 21]
+            for h in sample_hours:
+                dt = datetime.utcnow().replace(hour=h, minute=15, second=0, microsecond=0) - timedelta(days=1)
+                db.add(models.Attendance(member_id=created[0].id, check_in_time=dt, check_out_time=dt + timedelta(hours=1)))
+            db.commit()
+    finally:
+        db.close()
+
+seed_demo_data()
+
+@app.get("/")
+def serve_member_page():
+    return FileResponse("static/index.html")
+
+@app.get("/admin")
+def serve_admin_page():
+    return FileResponse("static/admin.html")
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+@app.post("/api/members")
+def create_member(member: schemas.MemberCreate, db: Session = Depends(get_db)):
+    if db.query(models.Member).filter(models.Member.phone == member.phone).first():
+        raise HTTPException(status_code=400, detail="Phone number already registered")
+    new_member = models.Member(
+        name=member.name,
+        phone=member.phone,
+        plan_name=member.plan_name,
+        expiry_date=member.expiry_date,
+    )
+    db.add(new_member)
+    db.commit()
+    db.refresh(new_member)
+    if member.amount_paid > 0:
+        db.add(models.Payment(member_id=new_member.id, amount=member.amount_paid, months_added=1))
+        db.commit()
+    return {"message": "Member added", "id": new_member.id}
+
+@app.post("/api/checkin")
+def check_in(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
+    member = db.query(models.Member).filter(models.Member.phone == payload.phone).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found. Register on /admin or try demo: 9876543210")
+
+    # Anti-spam: blocks duplicate check-ins within 10 minutes
+    ten_mins_ago = datetime.utcnow() - timedelta(minutes=10)
+    recent = db.query(models.Attendance).filter(
+        models.Attendance.member_id == member.id,
+        models.Attendance.check_in_time >= ten_mins_ago
+    ).first()
+    if recent:
+        raise HTTPException(status_code=400, detail="Already checked in within the last 10 minutes!")
+
+    db.add(models.Attendance(member_id=member.id))
+    db.commit()
+
+    days_left = (member.expiry_date - date.today()).days
+    if days_left < 0:
+        return {"name": member.name, "status": "expired", "note": f"Plan expired {abs(days_left)} day(s) ago. Please renew at reception."}
+    if days_left <= 3:
+        return {"name": member.name, "status": "expiring_soon", "note": f"Welcome, {member.name}! Only {days_left} day(s) left on your plan."}
+    return {"name": member.name, "status": "active", "note": f"Welcome, {member.name}! {days_left} days left."}
+
+@app.post("/api/checkout")
+def check_out(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
+    member = db.query(models.Member).filter(models.Member.phone == payload.phone).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    open_session = db.query(models.Attendance).filter(
+        models.Attendance.member_id == member.id,
+        models.Attendance.check_out_time.is_(None)
+    ).order_by(models.Attendance.check_in_time.desc()).first()
+    if not open_session:
+        raise HTTPException(status_code=400, detail="No active check-in found")
+    open_session.check_out_time = datetime.utcnow()
+    db.commit()
+    return {"message": f"Checked out. Great workout, {member.name}!"}
+
+@app.get("/api/crowd/live")
+def live_crowd(db: Session = Depends(get_db)):
+    # Auto-expires forgotten check-outs after 90 minutes
+    cutoff = datetime.utcnow() - timedelta(minutes=90)
+    count = db.query(models.Attendance).filter(
+        models.Attendance.check_out_time.is_(None),
+        models.Attendance.check_in_time >= cutoff
+    ).count()
+    level = "Low" if count < 6 else ("Moderate" if count < 15 else "Busy")
+    return {"count": count, "level": level}
+
+@app.get("/api/members/expiring")
+def expiring_members(days: int = 3, db: Session = Depends(get_db)):
+    limit_date = date.today() + timedelta(days=days)
+    members = db.query(models.Member).filter(
+        models.Member.expiry_date <= limit_date
+    ).order_by(models.Member.expiry_date).all()
+    results = []
+    for m in members:
+        days_left = (m.expiry_date - date.today()).days
+        msg = f"Hi {m.name}, your gym membership expires on {m.expiry_date}. Please renew at reception to continue!"
+        results.append({
+            "id": m.id,
+            "name": m.name,
+            "phone": m.phone,
+            "plan_name": m.plan_name,
+            "expiry_date": str(m.expiry_date),
+            "days_left": days_left,
+            "whatsapp_url": f"https://wa.me/91{m.phone}?text={quote(msg)}"
+        })
+    return results
+
+@app.post("/api/members/{member_id}/renew")
+def renew_member(member_id: int, req: schemas.RenewRequest, db: Session = Depends(get_db)):
+    member = db.query(models.Member).filter(models.Member.id == member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    base_date = max(member.expiry_date, date.today())
+    member.expiry_date = base_date + timedelta(days=30 * req.months)
+    db.add(models.Payment(member_id=member.id, amount=req.amount, months_added=req.months))
+    db.commit()
+    return {"message": "Renewed", "new_expiry_date": str(member.expiry_date)}
+
+@app.get("/api/stats")
+def stats(db: Session = Depends(get_db)):
+    total_members = db.query(models.Member).count()
+    today = date.today()
+    expiring = db.query(models.Member).filter(models.Member.expiry_date <= today + timedelta(days=3)).count()
+    revenue = db.query(func.coalesce(func.sum(models.Payment.amount), 0)).scalar()
+    rows = db.query(models.Attendance.check_in_time).all()
+    hour_counts = {}
+    for (ts,) in rows:
+        hour_counts[ts.hour] = hour_counts.get(ts.hour, 0) + 1
+    peak_hours = [{"hour": h, "visits": hour_counts.get(h, 0)} for h in range(6, 22)]
+    return {"total_members": total_members, "expiring_count": expiring, "revenue": revenue, "peak_hours": peak_hours}

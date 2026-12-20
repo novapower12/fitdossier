@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GymPulse — Owner Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen p-6">
+  <div class="max-w-5xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-emerald-400">GymPulse Admin</h1>
+        <p class="text-xs text-zinc-400">Membership Expiry, Renewals & Peak-Hour Analytics</p>
+      </div>
+      <div class="flex gap-2">
+        <a href="/" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg border border-zinc-700">← Check-In Page</a>
+        <a href="/docs" class="text-xs bg-emerald-500/20 text-emerald-300 px-3 py-2 rounded-lg border border-emerald-500/30">Swagger API</a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <p class="text-xs text-zinc-400">Total Members</p>
+        <p id="statTotal" class="text-3xl font-bold mt-1">--</p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <p class="text-xs text-zinc-400">Expiring / Expired (3 days)</p>
+        <p id="statExpiring" class="text-3xl font-bold text-amber-400 mt-1">--</p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <p class="text-xs text-zinc-400">Recorded Revenue</p>
+        <p id="statRevenue" class="text-3xl font-bold text-emerald-400 mt-1">--</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+      <div class="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+        <h2 class="text-sm font-semibold mb-3">Peak Hours (Historical Visits)</h2>
+        <canvas id="peakChart" height="120"></canvas>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+        <h2 class="text-sm font-semibold mb-3">Add New Member</h2>
+        <form id="addForm" class="space-y-3">
+          <input name="name" required placeholder="Full Name" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+          <input name="phone" required placeholder="10-digit Phone" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+          <input name="expiry_date" type="date" required class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+          <input name="amount_paid" type="number" value="1000" placeholder="Amount (₹)" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm" />
+          <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2 rounded-lg text-sm">Add Member</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 overflow-x-auto">
+      <h2 class="text-sm font-semibold mb-3">Expiring & Expired Members (1-Click WhatsApp Reminder)</h2>
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+          <tr><th class="py-2">Name</th><th>Phone</th><th>Expiry</th><th>Status</th><th class="text-right">Actions</th></tr>
+        </thead>
+        <tbody id="expiringBody" class="divide-y divide-zinc-800"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let chart;
+    async function loadDashboard() {
+      const [statsRes, expRes] = await Promise.all([
+        fetch('/api/stats'),
+        fetch('/api/members/expiring?days=3')
+      ]);
+      const stats = await statsRes.json();
+      const expiring = await expRes.json();
+
+      document.getElementById('statTotal').textContent = stats.total_members;
+      document.getElementById('statExpiring').textContent = stats.expiring_count;
+      document.getElementById('statRevenue').textContent = `₹${stats.revenue}`;
+
+      const tbody = document.getElementById('expiringBody');
+      tbody.innerHTML = expiring.map(m => `
+        <tr>
+          <td class="py-3 font-medium">${m.name}</td>
+          <td class="text-zinc-400">${m.phone}</td>
+          <td class="text-zinc-400">${m.expiry_date}</td>
+          <td>${m.days_left < 0
+            ? `<span class="text-xs bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded-full">Expired (${Math.abs(m.days_left)}d)</span>`
+            : `<span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">${m.days_left}d left</span>`}
+          </td>
+          <td class="text-right space-x-2">
+            <a href="${m.whatsapp_url}" target="_blank" class="inline-block text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg">WhatsApp</a>
+            <button onclick="renew(${m.id})" class="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1 rounded-lg">+1 Month</button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-zinc-500">All memberships are up to date!</td></tr>';
+
+      const ctx = document.getElementById('peakChart').getContext('2d');
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: stats.peak_hours.map(p => `${p.hour}:00`),
+          datasets: [{ label: 'Visits', data: stats.peak_hours.map(p => p.visits), backgroundColor: '#10b981', borderRadius: 4 }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    async function renew(id) {
+      await fetch(`/api/members/${id}/renew`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ months: 1, amount: 1000 })
+      });
+      loadDashboard();
+    }
+
+    document.getElementById('addForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await fetch('/api/members', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: fd.get('name'),
+          phone: fd.get('phone'),
+          expiry_date: fd.get('expiry_date'),
+          amount_paid: Number(fd.get('amount_paid'))
+        })
+      });
+      e.target.reset();
+      loadDashboard();
+    };
+    loadDashboard();
+  </script>
+</body>
+</html>
