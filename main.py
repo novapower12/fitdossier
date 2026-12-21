@@ -132,14 +132,20 @@ async def save_phone(request: Request):
 async def get_all_members():
     db = SessionLocal()
     members = db.query(models.Member).order_by(models.Member.id.desc()).all()
+    payments = (
+        db.query(models.Payment.member_id, func.coalesce(func.sum(models.Payment.amount), 0))
+        .group_by(models.Payment.member_id)
+        .all()
+    )
+    paid_map = {member_id: total for member_id, total in payments}
     result = [
         {
             "id": m.id,
             "name": m.name,
-            "phone": m.phone or "—",
+            "phone": m.phone or "-",
             "email": m.email,
-            "expiry_date": str(m.expiry_date) if m.expiry_date else "—",
-            "amount_paid": getattr(m, "amount_paid", 0) or 0,
+            "expiry_date": str(m.expiry_date) if m.expiry_date else "-",
+            "amount_paid": paid_map.get(m.id, 0)
         }
         for m in members
     ]
