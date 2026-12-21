@@ -96,8 +96,25 @@ async def get_me(request: Request):
         "id": user_id,
         "name": request.session.get("user_name"),
         "email": request.session.get("user_email"),
+
     }
+@app.post("/api/me/phone")
+async def save_phone(request: Request):
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return {"error": "Not logged in"}
+    data = await request.json()
+    phone = data.get("phone")
+    db = SessionLocal()
+    member = db.query(models.Member).filter(models.Member.id == user_id).first()
+    if member:
+        member.phone = phone
+        db.commit()
+    db.close()
+    return {"success": True, "phone": phone}
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
 
 # Auto-seeds realistic sample data once so recruiters never see an empty dashboard
 def seed_demo_data():
