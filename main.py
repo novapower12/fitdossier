@@ -19,6 +19,70 @@ with engine.connect() as conn:
     conn.commit()
 
 app = FastAPI(title="GymPulse API", version="1.0.0")
+import os
+from fastapi import Request
+from fastapi.responses import RedirectResponse
+from starlette.middleware.sessions import SessionMiddleware
+from authlib.integrations.starlette_client import OAuth
+
+# 1. Session Middleware (uses your Render SESSION_SECRET)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.getenv("SESSION_SECRET", "gympulse-secret-2026-x9k2"),
+)
+
+# 2. Google OAuth setup
+oauth = OAuth()
+oauth.register(
+    name="google",
+    client_id=os.getenv("GOOGLE_CLIENT_ID"),
+    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+    client_kwargs={"scope": "openid email profile"},
+)
+
+# 3. Login route
+@app.get("/auth/login")
+async def login(request: Request):
+    redirect_uri = str(request.url_for("auth_callback"))
+    if "onrender.com" in redirect_uri:
+        redirect_uri = redirect_uri.replace("http://", "https://")
+    return await oauth.google.authorize_redirect(request, redirect_uri)
+
+# 4. Callback route (must match your Google Cloud Console redirect URI)
+@app.get("/auth/callback")
+async def auth_callback(request: Request, db: Session = Depends(get_db)):
+    token = await oauth.google.authorize_access_token(request)
+    user_info = token.get("userinfo")
+    if not user_info:
+        return RedirectResponse(url="/?error=auth_failed")
+
+    google_id = user_info.get("sub")
+    email = user_info.get("email")
+    name = user_info.get("name", "Gym Member")
+
+    member = db.query(models.Member).filter(models.Member.google_id == google_id).first()
+    if not member:
+        member = models.Member(
+            name=name,
+            google_id=google_id,
+            email=email,
+            is_active=True,
+        )
+        db.add(member)
+        db.commit()
+        db.refresh(member)
+
+    request.session["user_id"] = member.id
+    request.session["user_email"] = member.email
+    request.session["user_name"] = member.name
+    return RedirectResponse(url="/")
+
+# 5. Logout route
+@app.get("/auth/logout")
+async def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse(url="/")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Auto-seeds realistic sample data once so recruiters never see an empty dashboard
