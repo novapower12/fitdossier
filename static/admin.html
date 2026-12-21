@@ -185,33 +185,37 @@
         if (allRes.ok) {
           const allMembers = await allRes.json();
           const list = Array.isArray(allMembers) ? allMembers : (allMembers.members || []);
-          allBody.innerHTML = list.map(m => `
-        
-              <tr>
-                <td class="py-3 font-medium">${m.name}</td>
-                <td class="text-zinc-400">${m.phone}</td>
-                <td>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <input
-                            type="email"
-                            id="email-${m.id}"
-                            value="${m.email || ''}"
-                            placeholder="Add Gmail"
-                            style="padding:4px 8px; border-radius:6px; border:1px solid #333; background:#1a1a1a; color:#fff; width:170px;"
-                        />
-                        <button
-                            onclick="saveMemberEmail(${m.id})"
-                            style="padding:4px 10px; border-radius:6px; border:none; background:#10b981; color:#000; font-weight:600; cursor:pointer;"
-                        >Save</button>
-                    </div>
-                </td>
-                <td class="text-zinc-400">${m.expiry_date}</td>
-                <td class="text-emerald-400">₹${m.amount_paid ?? 0}</td>
-            </tr>
-              <td class="text-zinc-400">${m.expiry_date}</td>
-              <td class="text-emerald-400">₹${m.amount_paid ?? 0}</td>
-            </tr>
-          `).join('') || '<tr><td colspan="4" class="py-4 text-center text-zinc-500">No members yet.</td></tr>';
+         allBody.innerHTML = list.map(m => {
+    const hasEmail = Boolean(m.email && m.email.trim());
+    return `
+    <tr>
+        <td class="py-3 font-medium">${m.name}</td>
+        <td class="text-zinc-400">${m.phone}</td>
+        <td>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <input
+                    type="email"
+                    id="email-${m.id}"
+                    value="${m.email || ''}"
+                    placeholder="Add Gmail"
+                    oninput="markEmailUnsaved(${m.id})"
+                    style="padding:4px 8px; border-radius:6px; border:1px solid #333; background:#1a1a1a; color:#fff; width:175px;"
+                />
+                <button
+                    id="save-btn-${m.id}"
+                    onclick="saveMemberEmail(${m.id})"
+                    class="transition-all duration-150 active:scale-95 cursor-pointer"
+                    style="padding:4px 10px; border-radius:6px; font-weight:600; min-width:62px; ${hasEmail
+                        ? 'background:#1f2937; color:#10b981; border:1px solid #10b981;'
+                        : 'background:#10b981; color:#000; border:1px solid #10b981;'}"
+                >${hasEmail ? 'Saved' : 'Save'}</button>
+            </div>
+        </td>
+        <td class="text-zinc-400">${m.expiry_date}</td>
+        <td class="text-emerald-400">₹${m.amount_paid ?? 0}</td>
+    </tr>
+    `;
+}).join('');
         } else {
           allBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-zinc-500">All members endpoint not available yet.</td></tr>';
         }
@@ -256,6 +260,52 @@
       loadDashboard();
     };
     loadDashboard();
-  </script>
+
+        function markEmailUnsaved(memberId) {
+          const btn = document.getElementById(`save-btn-${memberId}`);
+          if (!btn) return;
+          btn.textContent = "Save";
+          btn.style.background = "#10b981";
+          btn.style.color = "#000";
+          btn.style.border = "1px solid #10b981";
+        }
+
+        async function saveMemberEmail(memberId) {
+          const input = document.getElementById(`email-${memberId}`);
+          const btn = document.getElementById(`save-btn-${memberId}`);
+          const email = input.value.trim();
+
+          btn.textContent = "Saving...";
+          btn.disabled = true;
+          btn.style.opacity = "0.7";
+
+          try {
+            const res = await fetch(`/api/admin/members/${memberId}/email`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+              alert(data.detail || "Could not save email");
+              markEmailUnsaved(memberId);
+              return;
+            }
+
+            if (email) {
+              btn.textContent = "Saved";
+              btn.style.background = "#1f2937";
+              btn.style.color = "#10b981";
+              btn.style.border = "1px solid #10b981";
+            } else {
+              markEmailUnsaved(memberId);
+            }
+          } finally {
+            btn.disabled = false;
+            btn.style.opacity = "1";
+          }
+        }
+    </script>
 </body>
 </html>
