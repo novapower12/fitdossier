@@ -49,7 +49,11 @@
             <input name="name" required placeholder="e.g. Rahul Kumar"
               class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
           </div>
-
+    <div>
+  <label class="block text-xs text-zinc-400 mb-1">Google Email (Gmail ID)</label>
+  <input name="email" type="email" required placeholder="e.g. friend@gmail.com"
+    class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+</div>
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Phone Number (10 digits)</label>
             <input name="phone" required maxlength="10" placeholder="e.g. 9876543210"
@@ -222,7 +226,7 @@
       await fetch('/api/members', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: JSON.stringify({email: fd.get('email').trim().toLowerCase(),
           name: fd.get('name'),
           phone: fd.get('phone'),
           expiry_date: isoDate,
