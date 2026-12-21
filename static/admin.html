@@ -186,9 +186,28 @@
           const allMembers = await allRes.json();
           const list = Array.isArray(allMembers) ? allMembers : (allMembers.members || []);
           allBody.innerHTML = list.map(m => `
-            <tr>
-              <td class="py-3 font-medium">${m.name}</td>
-              <td class="text-zinc-400">${m.phone}</td>
+        
+              <tr>
+                <td class="py-3 font-medium">${m.name}</td>
+                <td class="text-zinc-400">${m.phone}</td>
+                <td>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input
+                            type="email"
+                            id="email-${m.id}"
+                            value="${m.email || ''}"
+                            placeholder="Add Gmail"
+                            style="padding:4px 8px; border-radius:6px; border:1px solid #333; background:#1a1a1a; color:#fff; width:170px;"
+                        />
+                        <button
+                            onclick="saveMemberEmail(${m.id})"
+                            style="padding:4px 10px; border-radius:6px; border:none; background:#10b981; color:#000; font-weight:600; cursor:pointer;"
+                        >Save</button>
+                    </div>
+                </td>
+                <td class="text-zinc-400">${m.expiry_date}</td>
+                <td class="text-emerald-400">₹${m.amount_paid ?? 0}</td>
+            </tr>
               <td class="text-zinc-400">${m.expiry_date}</td>
               <td class="text-emerald-400">₹${m.amount_paid ?? 0}</td>
             </tr>
