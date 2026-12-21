@@ -252,7 +252,7 @@ def check_in(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
     ten_mins_ago = datetime.utcnow() - timedelta(minutes=10)
     recent = db.query(models.Attendance).filter(
         models.Attendance.member_id == member.id,
-        models.Attendance.check_in_time >= ten_mins_ago
+        models.Attendance.check_in_time >= ten_mins_ago,
         models.Attendance.check_out_time.is_(None),
     ).first()
     if recent:
