@@ -129,7 +129,7 @@
     }
 
     async function doCheckIn() {
-      const res = await fetch('/api/checkin/me', { method: 'POST' });
+      const res = await fetch('/api/checkin', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) return showStatus(data.detail || 'Check-in failed', false);
       showStatus(data.note, data.status !== 'expired');
@@ -138,7 +138,7 @@
     }
 
     async function doCheckOut() {
-      const res = await fetch('/api/checkout/me', { method: 'POST' });
+      const res = await fetch('/api/checkout', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) return showStatus(data.detail || 'Check-out failed', false);
       showStatus(data.message, true);
@@ -169,4 +169,4 @@
     loadMe();
   </script>
 </body>
-</html>
+</html> 
