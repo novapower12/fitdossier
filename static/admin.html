@@ -217,8 +217,7 @@ const isExpired = m.expiry_date && m.expiry_date !== '-' && m.expiry_date < toda
         <td>
     ${isExpired
         ? `<span style="color:#f87171; font-weight:600;">Due</span>`
-        : `<span class="text-emerald-400 font-semibold">₹${m.amount_paid ?? 0}</span>`}
-</td>
+: `<span class="text-emerald-400 font-semibold">₹${m.amount_paid || 1500}</span>`}</td>
     </tr>
     `;
 }).join('');
