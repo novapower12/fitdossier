@@ -249,16 +249,14 @@ def check_in(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Member not found. Register on /admin or try demo: 9876543210")
 
     # Anti-spam: blocks duplicate check-ins within 10 minutes
-    ten_mins_ago = datetime.utcnow() - timedelta(minutes=10)
-    recent = db.query(models.Attendance).filter(
+    already_inside = db.query(models.Attendance).filter(
         models.Attendance.member_id == member.id,
-        models.Attendance.check_in_time >= ten_mins_ago,
         models.Attendance.check_out_time.is_(None),
     ).first()
-    if recent:
-        raise HTTPException(status_code=400, detail="Already checked in within the last 10 minutes!")
+    if already_inside:
+        return {"message": f"Already checked in, {member.name}!", "status": "ok"}
 
-    db.add(models.Attendance(member_id=member.id))
+    db.add(models.Attendance(member_id=member.id, check_in_time=datetime.utcnow()))
     db.commit()
 
     days_left = (member.expiry_date - date.today()).days
