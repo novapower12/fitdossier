@@ -77,6 +77,7 @@
   </div>
 
   <script>
+    let currentPhone = "";  
     async function loadCrowd() {
       const res = await fetch('/api/crowd/live');
       const data = await res.json();
@@ -93,7 +94,14 @@
         document.getElementById('loggedInView').classList.add('hidden');
         return;
       }
+    currentPhone = me.phone || "";
 
+      const promptCard = document.getElementById('phonePromptCard');
+      if (currentPhone) {
+        promptCard.classList.add('hidden');
+      } else {
+        promptCard.classList.remove('hidden');
+      }
       document.getElementById('loggedOutView').classList.add('hidden');
       document.getElementById('loggedInView').classList.remove('hidden');
       document.getElementById('memberName').textContent = me.name;
@@ -128,20 +136,34 @@
       box.classList.remove('hidden');
     }
 
-    async function doCheckIn() {
-      const res = await fetch('/api/checkin', { method: 'POST' });
+   async function doCheckIn() {
+      const res = await fetch('/api/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: currentPhone })
+      });
       const data = await res.json();
-      if (!res.ok) return showStatus(data.detail || 'Check-in failed', false);
-      showStatus(data.note, data.status !== 'expired');
+      if (!res.ok) {
+        const msg = Array.isArray(data.detail) ? data.detail[0].msg : (data.detail || 'Check-in failed');
+        return showStatus(msg, false);
+      }
+      showStatus(data.note || data.message || 'Checked in!', data.status !== 'expired');
       loadCrowd();
       loadMe();
     }
 
     async function doCheckOut() {
-      const res = await fetch('/api/checkout', { method: 'POST' });
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: currentPhone })
+      });
       const data = await res.json();
-      if (!res.ok) return showStatus(data.detail || 'Check-out failed', false);
-      showStatus(data.message, true);
+      if (!res.ok) {
+        const msg = Array.isArray(data.detail) ? data.detail[0].msg : (data.detail || 'Check-out failed');
+        return showStatus(msg, false);
+      }
+      showStatus(data.message || 'Checked out!', true);
       loadCrowd();
     }
 
