@@ -253,7 +253,7 @@ def check_in(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
     recent = db.query(models.Attendance).filter(
         models.Attendance.member_id == member.id,
         models.Attendance.check_in_time >= ten_mins_ago
-        models.Attendance.check_out_time.is_(None)
+        models.Attendance.check_out_time.is_(None),
     ).first()
     if recent:
         raise HTTPException(status_code=400, detail="Already checked in within the last 10 minutes!")
