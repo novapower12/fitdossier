@@ -274,6 +274,14 @@
           const input = document.getElementById(`email-${memberId}`);
           const btn = document.getElementById(`save-btn-${memberId}`);
           const email = input.value.trim();
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (email && !emailRegex.test(email)) {
+            alert("Please enter a valid email address (e.g. name@gmail.com)");
+            return;
+}
+
+          
+          
 
           btn.textContent = "Saving...";
           btn.disabled = true;
