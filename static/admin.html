@@ -163,7 +163,7 @@
           </td>
           <td class="text-right space-x-2">
             <a href="${m.whatsapp_url}" target="_blank" class="inline-block text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg">WhatsApp</a>
-            <button onclick="renew(${m.id})" class="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1 rounded-lg">+1 Month</button>
+            <button onclick="renew(${m.id}, ${m.amount_paid ?? 0})" class="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1 rounded-lg">+1 Month</button>
           </td>
         </tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-zinc-500">All memberships are up to date!</td></tr>';
 
@@ -187,6 +187,8 @@
           const list = Array.isArray(allMembers) ? allMembers : (allMembers.members || []);
          allBody.innerHTML = list.map(m => {
     const hasEmail = Boolean(m.email && m.email.trim());
+    const today = new Date().toISOString().split('T')[0];
+const isExpired = m.expiry_date && m.expiry_date !== '-' && m.expiry_date < today;
     return `
     <tr>
         <td class="py-3 font-medium">${m.name}</td>
@@ -212,7 +214,11 @@
             </div>
         </td>
         <td class="text-zinc-400">${m.expiry_date}</td>
-        <td class="text-emerald-400">₹${m.amount_paid ?? 0}</td>
+        <td>
+    ${isExpired
+        ? `<span style="color:#f87171; font-weight:600;">Due</span>`
+        : `<span class="text-emerald-400 font-semibold">₹${m.amount_paid ?? 0}</span>`}
+</td>
     </tr>
     `;
 }).join('');
@@ -225,14 +231,30 @@
       }
     }
 
-    async function renew(id) {
-      await fetch(`/api/members/${id}/renew`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ months: 1, amount: 1000 })
-      });
-      loadDashboard();
-    }
+    async function renew(memberId, lastAmount = 0) {
+  const input = prompt("Enter fees paid for this renewal (₹):", lastAmount || "");
+  if (input === null) return;
+
+  const amount_paid = Number(input.trim() || 0);
+  if (Number.isNaN(amount_paid) || amount_paid < 0) {
+    alert("Please enter a valid amount");
+    return;
+  }
+
+  const res = await fetch(`/api/admin/members/${memberId}/renew`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ amount_paid })
+  });
+
+  if (!res.ok) {
+    const data = await res.json();
+    alert(data.detail || "Could not renew member");
+    return;
+  }
+
+  loadDashboard();
+}
 
     document.getElementById('addForm').onsubmit = async (e) => {
       e.preventDefault();

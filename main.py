@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-
+import re
 import models, schemas
 from database import engine, SessionLocal, get_db
 
@@ -149,6 +149,10 @@ async def get_all_members():
 async def update_member_email(member_id: int, request: Request, db: Session = Depends(get_db)):
     data = await request.json()
     new_email = (data.get("email") or "").strip().lower()
+    if new_email and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", new_email):
+        raise HTTPException(status_code=400, detail="Invalid email format")
+
+    
 
     member = db.query(models.Member).filter(models.Member.id == member_id).first()
     if not member:
