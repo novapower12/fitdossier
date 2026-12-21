@@ -82,9 +82,21 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
 
 # 5. Logout route
 @app.get("/auth/logout")
+
 async def logout(request: Request):
     request.session.clear()
     return RedirectResponse(url="/")
+@app.get("/api/me")
+async def get_me(request: Request):
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return {"logged_in": False}
+    return {
+        "logged_in": True,
+        "id": user_id,
+        "name": request.session.get("user_name"),
+        "email": request.session.get("user_email"),
+    }
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Auto-seeds realistic sample data once so recruiters never see an empty dashboard
