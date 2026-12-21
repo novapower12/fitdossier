@@ -16,6 +16,7 @@ from sqlalchemy import text
 with engine.connect() as conn:
     conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS google_id VARCHAR UNIQUE;"))
     conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS email VARCHAR;"))
+    conn.execute(text("ALTER TABLE members ALTER COLUMN phone DROP NOT NULL;"))
     conn.commit()
 
 app = FastAPI(title="GymPulse API", version="1.0.0")
