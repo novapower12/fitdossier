@@ -137,6 +137,7 @@ async def get_all_members():
             "id": m.id,
             "name": m.name,
             "phone": m.phone or "—",
+            "email": m.email,
             "expiry_date": str(m.expiry_date) if m.expiry_date else "—",
             "amount_paid": getattr(m, "amount_paid", 0) or 0,
         }
@@ -144,6 +145,26 @@ async def get_all_members():
     ]
     db.close()
     return result
+@app.post("/api/admin/members/{member_id}/email")
+async def update_member_email(member_id: int, request: Request, db: Session = Depends(get_db)):
+    data = await request.json()
+    new_email = (data.get("email") or "").strip().lower()
+
+    member = db.query(models.Member).filter(models.Member.id == member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+
+    if new_email:
+        existing = db.query(models.Member).filter(
+            models.Member.email == new_email,
+            models.Member.id != member.id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="This email is already linked to another member")
+
+    member.email = new_email or None
+    db.commit()
+    return {"message": f"Email updated for {member.name}", "email": member.email}
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
