@@ -91,15 +91,20 @@ async def get_me(request: Request):
     user_id = request.session.get("user_id")
     if not user_id:
         return {"logged_in": False}
+    db = SessionLocal()
+    member = db.query(models.Member).filter(models.Member.id == user_id).first()
+    phone = member.phone if member else None
+    db.close()
     return {
         "logged_in": True,
         "id": user_id,
         "name": request.session.get("user_name"),
         "email": request.session.get("user_email"),
-
+        "phone": phone,
     }
 @app.post("/api/me/phone")
-async def save_phone(request: Request):
+async def save_phone(request: Requ
+est):
     user_id = request.session.get("user_id")
     if not user_id:
         return {"error": "Not logged in"}
