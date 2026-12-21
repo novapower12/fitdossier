@@ -108,10 +108,22 @@ async def save_phone(request: Request):
     db = SessionLocal()
     member = db.query(models.Member).filter(models.Member.id == user_id).first()
     if member:
+        existing = db.query(models.Member).filter(
+            models.Member.phone == phone,
+            models.Member.id != member.id
+        ).first()
+        if existing:
+            db.close()
+            raise HTTPException(
+                status_code=400,
+                detail="This phone number is already registered to another member."
+            )
         member.phone = phone
         db.commit()
+    
     db.close()
     return {"success": True, "phone": phone}
+
 @app.get("/api/members")
 async def get_all_members():
     db = SessionLocal()
@@ -213,6 +225,7 @@ def create_member(member: schemas.MemberCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Phone number already registered")
     new_member = models.Member(
         name=member.name,
+        email=member.email.strip().lower(),
         phone=member.phone,
         plan_name=member.plan_name,
         expiry_date=member.expiry_date,
