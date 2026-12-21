@@ -112,6 +112,22 @@ async def save_phone(request: Request):
         db.commit()
     db.close()
     return {"success": True, "phone": phone}
+@app.get("/api/members")
+async def get_all_members():
+    db = SessionLocal()
+    members = db.query(models.Member).order_by(models.Member.id.desc()).all()
+    result = [
+        {
+            "id": m.id,
+            "name": m.name,
+            "phone": m.phone or "—",
+            "expiry_date": str(m.expiry_date) if m.expiry_date else "—",
+            "amount_paid": getattr(m, "amount_paid", 0) or 0,
+        }
+        for m in members
+    ]
+    db.close()
+    return result
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
