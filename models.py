@@ -14,6 +14,7 @@ class Member(Base):
     plan_name = Column(String, default="1 Month")
     expiry_date = Column(Date, nullable=False)
     is_active = Column(Boolean, default=True) 
+    role = Column(String, default="member", nullable=False)
 
     attendance = relationship("Attendance", back_populates="member", cascade="all, delete-orphan")
     payments = relationship("Payment", back_populates="member", cascade="all, delete-orphan")

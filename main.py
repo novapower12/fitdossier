@@ -16,6 +16,7 @@ from sqlalchemy import text
 with engine.connect() as conn:
     conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS google_id VARCHAR UNIQUE;"))
     conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS email VARCHAR;"))
+    conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS role VARCHAR DEFAULT 'member';"))
     conn.execute(text("ALTER TABLE members ALTER COLUMN phone DROP NOT NULL;"))
     conn.execute(text("ALTER TABLE members ALTER COLUMN expiry_date DROP NOT NULL;"))
     conn.commit()
@@ -32,6 +33,17 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=os.getenv("SESSION_SECRET", "gympulse-secret-2026-x9k2"),
 )
+from fastapi import HTTPException, Depends
+
+def require_admin(request: Request, db: Session = Depends(get_db)):
+    user_id = request.session.get("user_id")  # check key name below
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Not logged in")
+
+    user = db.query(models.Member).filter(models.Member.id == user_id).first()
+    if not user or user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
 
 # 2. Google OAuth setup
 oauth = OAuth()
@@ -223,7 +235,13 @@ def serve_member_page():
     return FileResponse("static/index.html")
 
 @app.get("/admin")
-def serve_admin_page():
+def serve_admin_page(request: Request, db: Session = Depends(get_db)):
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return RedirectResponse(url="/")
+    user = db.query(models.Member).filter(models.Member.id == user_id).first()
+    if not user or user.role != "admin":
+        return RedirectResponse(url="/")
     return FileResponse("static/admin.html")
 
 @app.get("/api/health")
@@ -231,7 +249,10 @@ def health():
     return {"status": "ok"}
 
 @app.get("/api/members")
-def list_all_members(db: Session = Depends(get_db)):
+def list_all_members(
+    db: Session = Depends(get_db),
+    admin: models.Member = Depends(require_admin),
+):
     members = db.query(models.Member).order_by(models.Member.name.asc()).all()
     today = date.today()
     # Sum total fees paid per member from the Payment table
