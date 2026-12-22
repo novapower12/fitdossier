@@ -253,7 +253,7 @@ def list_all_members(
     db: Session = Depends(get_db),
     admin: models.Member = Depends(require_admin),
 ):
-    members = db.query(models.Member).order_by(models.Member.name.asc()).all()
+    members = db.query(models.Member).filter(models.Member.role == "member").order_by(models.Member.name.asc()).all()
     today = date.today()
     # Sum total fees paid per member from the Payment table
     payments = (
@@ -274,7 +274,20 @@ def list_all_members(
         }
         for m in members
     ]
-
+@app.delete("/api/members/{member_id}")
+def delete_member(
+    member_id: int,
+    db: Session = Depends(get_db),
+    admin: models.Member = Depends(require_admin),
+):
+    db.query(models.Attendance).filter(models.Attendance.member_id == member_id).delete()
+    db.query(models.Payment).filter(models.Payment.member_id == member_id).delete()
+    member = db.query(models.Member).filter(models.Member.id == member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    db.delete(member)
+    db.commit()
+    return {"success": True, "message": "Member deleted"}
 @app.post("/api/members")
 def create_member(member: schemas.MemberCreate, db: Session = Depends(get_db)):
     if db.query(models.Member).filter(models.Member.phone == member.phone).first():

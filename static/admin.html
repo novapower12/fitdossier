@@ -106,6 +106,7 @@
             <th>Phone</th><th>Email</th>
             <th>Expiry Date</th>
             <th>Fees Paid</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody id="allMembersBody" class="divide-y divide-zinc-800">
@@ -217,8 +218,15 @@ const isExpired = m.expiry_date && m.expiry_date !== '-' && m.expiry_date < toda
         <td>
     ${isExpired
         ? `<span style="color:#f87171; font-weight:600;">Due</span>`
-: `<span class="text-emerald-400 font-semibold">₹${m.amount_paid ?? 0}</span>`}    </tr>
+: `<span class="text-emerald-400 font-semibold">₹${m.amount_paid ?? 0}</span>`}    </td>
+<td>
+  <button onclick="deleteMember(${m.id}, '${m.name}')" class="bg-rose-500/20 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 rounded-lg px-2.5 py-1 text-xs font-medium">
+    Delete
+  </button>
+</td>
+</tr>
     `;
+    
 }).join('');
         } else {
           allBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-zinc-500">All members endpoint not available yet.</td></tr>';
@@ -228,7 +236,16 @@ const isExpired = m.expiry_date && m.expiry_date !== '-' && m.expiry_date < toda
         allBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-rose-400">Could not load members list.</td></tr>';
       }
     }
-
+async function deleteMember(id, name) {
+  if (!confirm(`Delete ${name}? This also removes their attendance & payment records.`)) return;
+  const res = await fetch(`/api/members/${id}`, { method: 'DELETE' });
+  if (res.ok) {
+    loadDashboard();
+  } else {
+    const data = await res.json();
+    alert(data.detail || 'Failed to delete member');
+  }
+}
     async function renew(memberId, lastAmount = 0) {
   const input = prompt("Enter fees paid for this renewal (₹):", lastAmount || "");
   if (input === null) return;
