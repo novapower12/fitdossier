@@ -148,24 +148,6 @@
     }
 
     
-      e.preventDefault();
-      const phone = document.getElementById('phoneInput').value.trim();
-      const msg = document.getElementById('phoneMsg');
-      const res = await fetch('/api/me/phone', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        msg.textContent = data.detail || 'Invalid number';
-        msg.className = 'text-[11px] text-rose-400';
-        msg.classList.remove('hidden');
-        return;
-      }
-      document.getElementById('phonePromptCard').classList.add('hidden');
-      showStatus(data.message, true);
-    };
 
     loadCrowd();
     loadMe();
