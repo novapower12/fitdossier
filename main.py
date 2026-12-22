@@ -143,7 +143,7 @@ async def save_phone(request: Request):
 @app.get("/api/members")
 async def get_all_members():
     db = SessionLocal()
-    members = db.query(models.Member).order_by(models.Member.id.desc()).all()
+    members = db.query(models.Member).filter(models.Member.role == "member").order_by(models.Member.id.desc()).all()
     payments = (
         db.query(models.Payment.member_id, func.coalesce(func.sum(models.Payment.amount), 0))
         .group_by(models.Payment.member_id)
