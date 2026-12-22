@@ -47,22 +47,7 @@
       <!-- Expiry Banner -->
       <div id="expiryBanner" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
 
-      <!-- Attendance Streak & Holiday Updates (WhatsApp Prompt) -->
-      <div id="phonePromptCard" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 space-y-2.5">
-        <p class="text-xs font-semibold text-emerald-300">Attendance Streak & Holiday Updates</p>
-        <p class="text-[11px] text-zinc-300">
-          Enter your WhatsApp number to unlock weekly workout streak reports and instant gym holiday alerts.
-        </p>
-        <form id="phoneForm" class="flex gap-2">
-          <input id="phoneInput" type="tel" required maxlength="10" placeholder="10-digit WhatsApp"
-            class="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
-          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold px-3 py-2 rounded-lg text-xs">
-            Unlock
-          </button>
-        </form>
-        <p id="phoneMsg" class="hidden text-[11px]"></p>
-      </div>
-
+      
       <!-- 1-Tap Check-In / Check-Out -->
       <div class="grid grid-cols-2 gap-3">
         <button onclick="doCheckIn()" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 rounded-xl text-sm transition">
@@ -95,14 +80,8 @@
         document.getElementById('loggedInView').classList.add('hidden');
         return;
       }
-    currentPhone = me.phone || "";
 
-      const promptCard = document.getElementById('phonePromptCard');
-      if (currentPhone) {
-        promptCard.classList.add('hidden');
-      } else {
-        promptCard.classList.remove('hidden');
-      }
+      
       document.getElementById('loggedOutView').classList.add('hidden');
       document.getElementById('loggedInView').classList.remove('hidden');
       document.getElementById('memberName').textContent = me.name;
@@ -168,7 +147,7 @@
       loadCrowd();
     }
 
-    document.getElementById('phoneForm').onsubmit = async (e) => {
+    
       e.preventDefault();
       const phone = document.getElementById('phoneInput').value.trim();
       const msg = document.getElementById('phoneMsg');
