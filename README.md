@@ -1,15 +1,15 @@
-# GymPulse — Live Occupancy & Smart Gym Management System
+# RozRep — Live Occupancy & Smart Gym Management System
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-10b981?style=for-the-badge)](https://gym-pulse-6rli.onrender.com)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-10b981?style=for-the-badge)](https://rozrep.me)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 
-**GymPulse** is a full-stack gym attendance, live occupancy tracking, and membership management web application built with **FastAPI**, **SQLAlchemy**, and **PostgreSQL**. It solves two real-world gym problems: helping members check live crowd levels before heading in, and helping gym owners track expiring memberships with one-click WhatsApp reminders.
+**RozRep** is a full-stack gym attendance, live occupancy tracking, and membership management web application built with **FastAPI**, **SQLAlchemy**, and **PostgreSQL**. It solves two real-world gym problems: helping members check live crowd levels before heading in, and helping gym owners track expiring memberships with one-click WhatsApp reminders.
 
-🔗 **Live App:** https://gym-pulse-6rli.onrender.com  
-📊 **Admin Dashboard:** https://gym-pulse-6rli.onrender.com/admin  
-📘 **Interactive API Docs (Swagger):** https://gym-pulse-6rli.onrender.com/docs
+🔗 **Live App:** https://rozrep.me  
+📊 **Admin Dashboard:** https://rozrep.me/admin  
+📘 **Interactive API Docs (Swagger):** https://rozrep.me/docs
 
 ---
 
@@ -56,7 +56,7 @@
 ## 📂 Project Structure
 
 ```text
-gym-pulse/
+rozrep/
 ├── main.py              # FastAPI app, OAuth routes, REST API endpoints & demo seeding
 ├── database.py          # SQLAlchemy engine & session setup (PostgreSQL / SQLite)
 ├── models.py            # ORM models (Member, Attendance, Payment)
@@ -73,8 +73,8 @@ gym-pulse/
 
 1. **Clone the repository**
    ```bash
-   git clone [https://github.com/novapower12/gym-pulse.git](https://github.com/novapower12/gym-pulse.git)
-   cd gym-pulse
+   git clone [https://github.com/novapower12/rozrep.git](https://github.com/novapower12/rozrep.git)
+   cd rozrep
    ```
 
 2. **Create and activate a virtual environment**

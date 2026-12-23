@@ -21,18 +21,17 @@ with engine.connect() as conn:
     conn.execute(text("ALTER TABLE members ALTER COLUMN expiry_date DROP NOT NULL;"))
     conn.commit()
 
-app = FastAPI(title="GymPulse API", version="1.0.0")
+app = FastAPI(title="RozRep API", version="1.0.0")
 import os
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 from authlib.integrations.starlette_client import OAuth
 
-# 1. Session Middleware (uses your Render SESSION_SECRET)
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=os.getenv("SESSION_SECRET", "gympulse-secret-2026-x9k2"),
-)
+# 1. Session Middleware (set SESSION_SECRET in .env / Heroku Config Vars)
+SESSION_SECRET = os.environ["SESSION_SECRET"]
+app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET)
+
 from fastapi import HTTPException, Depends
 
 def require_admin(request: Request, db: Session = Depends(get_db)):
