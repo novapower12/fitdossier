@@ -21,7 +21,7 @@ with engine.connect() as conn:
     conn.execute(text("ALTER TABLE members ALTER COLUMN expiry_date DROP NOT NULL;"))
     conn.commit()
 
-app = FastAPI(title="RozRep API", version="1.0.0")
+app = FastAPI(title="FitDossier API", version="1.0.0")
 import os
 from fastapi import Request
 from fastapi.responses import RedirectResponse
@@ -58,9 +58,10 @@ oauth.register(
 @app.get("/auth/login")
 async def login(request: Request):
     redirect_uri = str(request.url_for("auth_callback"))
-    if "onrender.com" in redirect_uri:
-        redirect_uri = redirect_uri.replace("http://", "https://")
+    if any(host in redirect_uri for host in ("fitdossier.me",)):
+        redirect_uri = redirect_uri.replace("http://", "https://", 1)
     return await oauth.google.authorize_redirect(request, redirect_uri)
+
 
 # 4. Callback route (must match your Google Cloud Console redirect URI)
 @app.get("/auth/callback")
@@ -72,7 +73,8 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
 
     google_id = user_info.get("sub")
     email = user_info.get("email")
-    name = user_info.get("name", "Gym Member")
+    name = user_info.get("name", "FitDossier Member")
+
 
     member = db.query(models.Member).filter(models.Member.google_id == google_id).first()
     if not member:
