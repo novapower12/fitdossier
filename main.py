@@ -13,20 +13,29 @@ from database import engine, SessionLocal, get_db
 models.Base.metadata.create_all(bind=engine)
 from sqlalchemy import text
 
-with engine.connect() as conn:
-    conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS google_id VARCHAR UNIQUE;"))
-    conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS email VARCHAR;"))
-    conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS role VARCHAR DEFAULT 'member';"))
-    conn.execute(text("ALTER TABLE members ALTER COLUMN phone DROP NOT NULL;"))
-    conn.execute(text("ALTER TABLE members ALTER COLUMN expiry_date DROP NOT NULL;"))
-    conn.commit()
 
-app = FastAPI(title="FitDossier API", version="1.0.0")
+
+if engine.dialect.name == "postgresql":
+    with engine.connect() as conn:
+        conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS google_id VARCHAR UNIQUE;"))
+        conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS email VARCHAR;"))
+        conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS role VARCHAR DEFAULT 'member';"))
+        conn.execute(text("ALTER TABLE members ALTER COLUMN phone DROP NOT NULL;"))
+        conn.execute(text("ALTER TABLE members ALTER COLUMN expiry_date DROP NOT NULL;"))
+        conn.commit()
+
 import os
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 from authlib.integrations.starlette_client import OAuth
+ENABLE_DOCS = os.getenv("ENABLE_DOCS", "true").lower() == "true"
+app = FastAPI(
+    title="FitDossier API",
+    version="1.0.0",
+    docs_url="/docs" if ENABLE_DOCS else None,
+    redoc_url="/redoc" if ENABLE_DOCS else None,
+)
 
 # 1. Session Middleware (set SESSION_SECRET in .env / Heroku Config Vars)
 SESSION_SECRET = os.environ["SESSION_SECRET"]
@@ -391,7 +400,10 @@ def renew_member(member_id: int, req: schemas.RenewRequest, db: Session = Depend
     return {"message": "Renewed", "new_expiry_date": str(member.expiry_date)}
 
 @app.get("/api/stats")
-def stats(db: Session = Depends(get_db)):
+def stats(
+    db: Session = Depends(get_db),
+    admin: models.Member = Depends(require_admin),
+):
     total_members = db.query(models.Member).count()
     today = date.today()
     expiring = db.query(models.Member).filter(models.Member.expiry_date <= today + timedelta(days=3)).count()
