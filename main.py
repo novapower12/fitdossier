@@ -2,17 +2,17 @@ from datetime import datetime, date, timedelta, timezone
 import os
 import re
 from urllib.parse import quote
-from sqlalchemy import text
+
 from fastapi.staticfiles import StaticFiles 
 from fastapi.responses import FileResponse, RedirectResponse
 from authlib.integrations.starlette_client import OAuth
-from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 from models import Attendance, Member
 import models, schemas
 from database import SessionLocal, engine, get_db
+from sqlalchemy import func, text
 
 # Create tables on startup
 models.Base.metadata.create_all(bind=engine)
