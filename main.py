@@ -1,16 +1,13 @@
-from datetime import datetime, date, timedelta
-import os
+from datetime import datetime, date, timedelta, timezoneimport os
 import re
 from urllib.parse import quote
 
 from authlib.integrations.starlette_client import OAuth
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
-from sqlalchemy import func, text
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
-
+from models import Attendance, Member
 import models, schemas
 from database import SessionLocal, engine, get_db
 
@@ -146,7 +143,74 @@ def get_me(request: Request, db: Session = Depends(get_db)):
         "expiry_date": str(member.expiry_date) if member.expiry_date else None,
         "workouts_this_week": workouts_this_week,
     }
+@app.get("/api/me/attendance")
+def get_my_attendance(
+    request: Request,
+    days: int = Query(14, ge=7, le=60),
+    db: Session = Depends(get_db),
+):
+    user_id = request.session.get("user_id")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Not authenticated")
 
+    member = db.query(models.Member).filter(models.Member.id == user_id).first()
+    if not member:
+        request.session.clear()
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    today = datetime.utcnow().date()
+    start_date = today - timedelta(days=days - 1)
+    start_dt = datetime.combine(start_date, datetime.min.time())
+
+    rows = (
+        db.query(models.Attendance)
+        .filter(
+            models.Attendance.member_id == member.id,
+            models.Attendance.check_in_time >= start_dt,
+        )
+        .order_by(models.Attendance.check_in_time.asc())
+        .all()
+    )
+
+    by_day = {}
+    for row in rows:
+        day_key = row.check_in_time.date().isoformat()
+        entry = by_day.setdefault(
+            day_key,
+            {"checkins": 0, "first_check_in": None, "last_check_out": None},
+        )
+        entry["checkins"] += 1
+        in_iso = row.check_in_time.isoformat()
+        if entry["first_check_in"] is None or in_iso < entry["first_check_in"]:
+            entry["first_check_in"] = in_iso
+        if row.check_out_time:
+            out_iso = row.check_out_time.isoformat()
+            if entry["last_check_out"] is None or out_iso > entry["last_check_out"]:
+                entry["last_check_out"] = out_iso
+
+    series = []
+    present_days = 0
+    for offset in range(days):
+        d = start_date + timedelta(days=offset)
+        key = d.isoformat()
+        info = by_day.get(key)
+        present = info is not None
+        if present:
+            present_days += 1
+        series.append({
+            "date": key,
+            "present": present,
+            "checkins": info["checkins"] if info else 0,
+            "first_check_in": info["first_check_in"] if info else None,
+            "last_check_out": info["last_check_out"] if info else None,
+        })
+
+    return {
+        "days": days,
+        "present_days": present_days,
+        "absent_days": days - present_days,
+        "series": series,
+    }
 
 @app.post("/api/me/phone")
 async def save_phone(request: Request, db: Session = Depends(get_db)):

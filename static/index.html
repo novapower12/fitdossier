@@ -78,7 +78,31 @@
       <a id="adminLink" href="/static/admin.html" class="hidden w-full text-center text-xs font-medium py-2 rounded-xl border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 text-zinc-200 transition">
         Open Admin Console →
       </a>
+    <!-- Attendance History Grid -->
+      <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-medium text-zinc-200">Attendance History</div>
+            <div id="attendanceSummary" class="text-[11px] text-zinc-500">Loading last 14 days…</div>
+          </div>
+          <div class="flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-800 p-0.5 text-[11px]">
+            <button type="button" id="range14" onclick="loadAttendance(14)" class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100">14d</button>
+            <button type="button" id="range30" onclick="loadAttendance(30)" class="px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200">30d</button>
+          </div>
+        </div>
 
+        <div id="attendanceGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+        <div class="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/30 border border-emerald-500/60"></span> Present
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-zinc-900 border border-zinc-800"></span> Absent
+          </span>
+          <span id="attendanceDetail" class="text-zinc-400 truncate max-w-[140px]">Tap a day</span>
+        </div>
+      </div>
       <!-- Actions -->
       <div class="grid grid-cols-2 gap-3">
         <button id="checkInBtn" onclick="doCheckIn()" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 px-4 transition">
@@ -157,6 +181,8 @@
 
       document.getElementById("loggedOutView").classList.add("hidden");
       document.getElementById("loggedInView").classList.remove("hidden");
+      loadAttendance();
+
 
       const name = me.name || "Member";
       currentPhone = me.phone || "";
@@ -208,7 +234,55 @@
         }
       }
     }
+let currentAttendanceDays = 14;
 
+    async function loadAttendance(days = currentAttendanceDays) {
+      currentAttendanceDays = days;
+      document.getElementById("range14").className =
+        days === 14 ? "px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100" : "px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200";
+      document.getElementById("range30").className =
+        days === 30 ? "px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100" : "px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200";
+
+      const grid = document.getElementById("attendanceGrid");
+      const summary = document.getElementById("attendanceSummary");
+      try {
+        const res = await fetch(`/api/me/attendance?days=${days}`);
+        if (!res.ok) {
+          summary.textContent = "Attendance history unavailable";
+          grid.innerHTML = "";
+          return;
+        }
+        const data = await res.json();
+        summary.textContent = `${data.present_days} present · ${data.absent_days} absent (last ${data.days}d)`;
+
+        const todayKey = new Date().toISOString().slice(0, 10);
+        grid.innerHTML = data.series.map((item) => {
+          const dayNum = item.date.slice(-2);
+          const isToday = item.date === todayKey;
+          const style = item.present
+            ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-200"
+            : "bg-zinc-900 border-zinc-800 text-zinc-500";
+          const ring = isToday ? "ring-1 ring-amber-400/80" : "";
+          const timeLabel = item.first_check_in
+            ? new Date(item.first_check_in + "Z").toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+            : "Absent";
+
+          return `
+            <button
+              type="button"
+              title="${item.date}: ${item.present ? `Present (${timeLabel})` : "Absent"}"
+              onclick="document.getElementById('attendanceDetail').textContent = '${item.date} · ${item.present ? `In ${timeLabel}` : "Absent"}'"
+              class="h-8 rounded-lg border text-[11px] font-medium tabular-nums flex items-center justify-center transition ${style} ${ring}"
+            >
+              ${Number(dayNum)}
+            </button>
+          `;
+        }).join("");
+      } catch {
+        summary.textContent = "Attendance history unavailable";
+        grid.innerHTML = "";
+      }
+    }
     async function doCheckIn() {
       const res = await fetch("/api/checkin", {
         method: "POST",
@@ -221,7 +295,7 @@
         return showStatus(msg, false);
       }
       showStatus(data.note || data.message || "Checked in!", data.status !== "expired");
-      await Promise.all([loadCrowd(), loadMe()]);
+     await Promise.all([loadCrowd(), loadMe(), loadAttendance()]);
     }
 
     async function doCheckOut() {
@@ -236,7 +310,7 @@
         return showStatus(msg, false);
       }
       showStatus(data.message || "Checked out!", true);
-      await Promise.all([loadCrowd(), loadMe()]);
+      await Promise.all([loadCrowd(), loadMe(), loadAttendance()]);
     }
 
     loadCrowd();
