@@ -3,7 +3,7 @@ import os
 import re
 from urllib.parse import quote
 from sqlalchemy import text
-
+from fastapi.staticfiles import StaticFiles 
 from authlib.integrations.starlette_client import OAuth
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
