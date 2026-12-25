@@ -1,20 +1,23 @@
 from datetime import datetime, date, timedelta
-from urllib.parse import quote
-from fastapi import FastAPI, Depends, HTTPException
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+import os
 import re
+from urllib.parse import quote
+
+from authlib.integrations.starlette_client import OAuth
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import func, text
+from sqlalchemy.orm import Session
+from starlette.middleware.sessions import SessionMiddleware
+
 import models, schemas
-from database import engine, SessionLocal, get_db
+from database import SessionLocal, engine, get_db
 
-# Automatically creates the 3 tables in SQLite/Postgres if they don't exist yet
+# Create tables on startup
 models.Base.metadata.create_all(bind=engine)
-from sqlalchemy import text
 
-
-
+# PostgreSQL-only incremental migrations (skip on SQLite)
 if engine.dialect.name == "postgresql":
     with engine.connect() as conn:
         conn.execute(text("ALTER TABLE members ADD COLUMN IF NOT EXISTS google_id VARCHAR UNIQUE;"))
@@ -24,11 +27,6 @@ if engine.dialect.name == "postgresql":
         conn.execute(text("ALTER TABLE members ALTER COLUMN expiry_date DROP NOT NULL;"))
         conn.commit()
 
-import os
-from fastapi import Request
-from fastapi.responses import RedirectResponse
-from starlette.middleware.sessions import SessionMiddleware
-from authlib.integrations.starlette_client import OAuth
 ENABLE_DOCS = os.getenv("ENABLE_DOCS", "true").lower() == "true"
 app = FastAPI(
     title="FitDossier API",
@@ -37,14 +35,12 @@ app = FastAPI(
     redoc_url="/redoc" if ENABLE_DOCS else None,
 )
 
-# 1. Session Middleware (set SESSION_SECRET in .env / Heroku Config Vars)
 SESSION_SECRET = os.environ["SESSION_SECRET"]
 app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET)
 
-from fastapi import HTTPException, Depends
 
 def require_admin(request: Request, db: Session = Depends(get_db)):
-    user_id = request.session.get("user_id")  # check key name below
+    user_id = request.session.get("user_id")
     if not user_id:
         raise HTTPException(status_code=401, detail="Not logged in")
 
@@ -53,7 +49,8 @@ def require_admin(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=403, detail="Admin access required")
     return user
 
-# 2. Google OAuth setup
+
+# Google OAuth setup
 oauth = OAuth()
 oauth.register(
     name="google",
@@ -63,16 +60,15 @@ oauth.register(
     client_kwargs={"scope": "openid email profile"},
 )
 
-# 3. Login route
+
 @app.get("/auth/login")
 async def login(request: Request):
     redirect_uri = str(request.url_for("auth_callback"))
-    if any(host in redirect_uri for host in ("fitdossier.me",)):
+    if "fitdossier.me" in redirect_uri:
         redirect_uri = redirect_uri.replace("http://", "https://", 1)
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
 
-# 4. Callback route (must match your Google Cloud Console redirect URI)
 @app.get("/auth/callback")
 async def auth_callback(request: Request, db: Session = Depends(get_db)):
     token = await oauth.google.authorize_access_token(request)
@@ -81,106 +77,118 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse(url="/?error=auth_failed")
 
     google_id = user_info.get("sub")
-    email = user_info.get("email")
+    email = (user_info.get("email") or "").strip().lower() or None
     name = user_info.get("name", "FitDossier Member")
 
-
     member = db.query(models.Member).filter(models.Member.google_id == google_id).first()
+    if not member and email:
+        member = db.query(models.Member).filter(func.lower(models.Member.email) == email).first()
+        if member:
+            member.google_id = google_id
+
     if not member:
         member = models.Member(
             name=name,
             google_id=google_id,
             email=email,
+            role="member",
             is_active=True,
         )
         db.add(member)
-        db.commit()
-        db.refresh(member)
+    else:
+        if email and not member.email:
+            member.email = email
+        member.is_active = True
+
+    db.commit()
+    db.refresh(member)
 
     request.session["user_id"] = member.id
     request.session["user_email"] = member.email
     request.session["user_name"] = member.name
     return RedirectResponse(url="/")
 
-# 5. Logout route
-@app.get("/auth/logout")
 
+@app.get("/auth/logout")
 async def logout(request: Request):
     request.session.clear()
     return RedirectResponse(url="/")
+
+
 @app.get("/api/me")
-async def get_me(request: Request):
+def get_me(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
     if not user_id:
         return {"logged_in": False}
-    db = SessionLocal()
+
     member = db.query(models.Member).filter(models.Member.id == user_id).first()
-    phone = member.phone if member else None
-    db.close()
+    if not member:
+        request.session.clear()
+        return {"logged_in": False}
+
+    week_ago = datetime.utcnow() - timedelta(days=7)
+    workouts_this_week = (
+        db.query(models.Attendance)
+        .filter(
+            models.Attendance.member_id == member.id,
+            models.Attendance.check_in_time >= week_ago,
+        )
+        .count()
+    )
+
     return {
         "logged_in": True,
-        "id": user_id,
-        "name": request.session.get("user_name"),
-        "email": request.session.get("user_email"),
-        "phone": phone,
+        "id": member.id,
+        "name": member.name or request.session.get("user_name"),
+        "email": member.email or request.session.get("user_email"),
+        "phone": member.phone,
+        "role": member.role or "member",
+        "expiry_date": str(member.expiry_date) if member.expiry_date else None,
+        "workouts_this_week": workouts_this_week,
     }
+
+
 @app.post("/api/me/phone")
-async def save_phone(request: Request):
+async def save_phone(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
     if not user_id:
-        return {"error": "Not logged in"}
+        raise HTTPException(status_code=401, detail="Not logged in")
+
     data = await request.json()
-    phone = data.get("phone")
-    db = SessionLocal()
+    phone = (data.get("phone") or "").strip()
+    if not phone:
+        raise HTTPException(status_code=400, detail="Phone number is required")
+
     member = db.query(models.Member).filter(models.Member.id == user_id).first()
-    if member:
-        existing = db.query(models.Member).filter(
-            models.Member.phone == phone,
-            models.Member.id != member.id
-        ).first()
-        if existing:
-            db.close()
-            raise HTTPException(
-                status_code=400,
-                detail="This phone number is already registered to another member."
-            )
-        member.phone = phone
-        db.commit()
-    
-    db.close()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+
+    existing = db.query(models.Member).filter(
+        models.Member.phone == phone,
+        models.Member.id != member.id,
+    ).first()
+    if existing:
+        raise HTTPException(
+            status_code=400,
+            detail="This phone number is already registered to another member.",
+        )
+
+    member.phone = phone
+    db.commit()
     return {"success": True, "phone": phone}
 
-@app.get("/api/members")
-async def get_all_members():
-    db = SessionLocal()
-    members = db.query(models.Member).filter(models.Member.role == "member").order_by(models.Member.id.desc()).all()
-    payments = (
-        db.query(models.Payment.member_id, func.coalesce(func.sum(models.Payment.amount), 0))
-        .group_by(models.Payment.member_id)
-        .all()
-    )
-    paid_map = {member_id: total for member_id, total in payments}
-    result = [
-        {
-            "id": m.id,
-            "name": m.name,
-            "phone": m.phone or "-",
-            "email": m.email,
-            "expiry_date": str(m.expiry_date) if m.expiry_date else "-",
-            "amount_paid": paid_map.get(m.id, 0)
-        }
-        for m in members
-    ]
-    db.close()
-    return result
+
 @app.post("/api/admin/members/{member_id}/email")
-async def update_member_email(member_id: int, request: Request, db: Session = Depends(get_db)):
+async def update_member_email(
+    member_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: models.Member = Depends(require_admin),
+):
     data = await request.json()
     new_email = (data.get("email") or "").strip().lower()
     if new_email and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", new_email):
         raise HTTPException(status_code=400, detail="Invalid email format")
-
-    
 
     member = db.query(models.Member).filter(models.Member.id == member_id).first()
     if not member:
@@ -188,8 +196,8 @@ async def update_member_email(member_id: int, request: Request, db: Session = De
 
     if new_email:
         existing = db.query(models.Member).filter(
-            models.Member.email == new_email,
-            models.Member.id != member.id
+            func.lower(models.Member.email) == new_email,
+            models.Member.id != member.id,
         ).first()
         if existing:
             raise HTTPException(status_code=400, detail="This email is already linked to another member")
@@ -198,10 +206,10 @@ async def update_member_email(member_id: int, request: Request, db: Session = De
     db.commit()
     return {"message": f"Email updated for {member.name}", "email": member.email}
 
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
-# Auto-seeds realistic sample data once so recruiters never see an empty dashboard
 def seed_demo_data():
     db = SessionLocal()
     try:
@@ -209,27 +217,25 @@ def seed_demo_data():
             today = date.today()
             demo_members = [
                 ("Aarav Sharma", "9876543210", "3 Months", today + timedelta(days=45)),
-                ("Priya Verma", "9876543211", "1 Month", today + timedelta(days=2)),   # Expiring soon
-                ("Rohan Singh", "9876543212", "1 Month", today - timedelta(days=3)),   # Expired
+                ("Priya Verma", "9876543211", "1 Month", today + timedelta(days=2)),
+                ("Rohan Singh", "9876543212", "1 Month", today - timedelta(days=3)),
                 ("Sneha Patel", "9876543213", "6 Months", today + timedelta(days=120)),
-                ("Vikram Rao", "9876543214", "1 Month", today + timedelta(days=1)),    # Expiring soon
+                ("Vikram Rao", "9876543214", "1 Month", today + timedelta(days=1)),
                 ("Karan Mehta", "9876543215", "3 Months", today + timedelta(days=18)),
-                ("Neha Gupta", "9876543216", "1 Month", today - timedelta(days=1)),    # Expired
+                ("Neha Gupta", "9876543216", "1 Month", today - timedelta(days=1)),
             ]
             created = []
             for name, phone, plan, exp in demo_members:
-                m = models.Member(name=name, phone=phone, plan_name=plan, expiry_date=exp)
+                m = models.Member(name=name, phone=phone, plan_name=plan, expiry_date=exp, role="member")
                 db.add(m)
                 db.flush()
                 db.add(models.Payment(member_id=m.id, amount=1500 if "3" in plan else 1000, months_added=1))
                 created.append(m)
 
-            # Seed 4 active check-ins so Live Crowd starts at 4
             now = datetime.utcnow()
             for idx in [0, 1, 3, 5]:
                 db.add(models.Attendance(member_id=created[idx].id, check_in_time=now - timedelta(minutes=25 + idx * 5)))
 
-            # Seed past visits for the Peak Hours chart
             sample_hours = [6, 6, 7, 7, 7, 8, 9, 17, 18, 18, 18, 18, 19, 19, 19, 20, 20, 21]
             for h in sample_hours:
                 dt = datetime.utcnow().replace(hour=h, minute=15, second=0, microsecond=0) - timedelta(days=1)
@@ -238,11 +244,14 @@ def seed_demo_data():
     finally:
         db.close()
 
+
 seed_demo_data()
+
 
 @app.get("/")
 def serve_member_page():
     return FileResponse("static/index.html")
+
 
 @app.get("/admin")
 def serve_admin_page(request: Request, db: Session = Depends(get_db)):
@@ -254,9 +263,11 @@ def serve_admin_page(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse(url="/")
     return FileResponse("static/admin.html")
 
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
 
 @app.get("/api/members")
 def list_all_members(
@@ -265,7 +276,6 @@ def list_all_members(
 ):
     members = db.query(models.Member).filter(models.Member.role == "member").order_by(models.Member.name.asc()).all()
     today = date.today()
-    # Sum total fees paid per member from the Payment table
     payments = (
         db.query(models.Payment.member_id, func.coalesce(func.sum(models.Payment.amount), 0))
         .group_by(models.Payment.member_id)
@@ -276,14 +286,17 @@ def list_all_members(
         {
             "id": m.id,
             "name": m.name,
-            "phone": m.phone,
+            "phone": m.phone or "-",
+            "email": m.email,
             "plan_name": m.plan_name,
-            "expiry_date": str(m.expiry_date),
-            "days_left": (m.expiry_date - today).days,
+            "expiry_date": str(m.expiry_date) if m.expiry_date else "-",
+            "days_left": (m.expiry_date - today).days if m.expiry_date else None,
             "amount_paid": paid_map.get(m.id, 0),
         }
         for m in members
     ]
+
+
 @app.delete("/api/members/{member_id}")
 def delete_member(
     member_id: int,
@@ -298,16 +311,23 @@ def delete_member(
     db.delete(member)
     db.commit()
     return {"success": True, "message": "Member deleted"}
+
+
 @app.post("/api/members")
-def create_member(member: schemas.MemberCreate, db: Session = Depends(get_db)):
-    if db.query(models.Member).filter(models.Member.phone == member.phone).first():
+def create_member(
+    member: schemas.MemberCreate,
+    db: Session = Depends(get_db),
+    admin: models.Member = Depends(require_admin),
+):
+    if member.phone and db.query(models.Member).filter(models.Member.phone == member.phone).first():
         raise HTTPException(status_code=400, detail="Phone number already registered")
     new_member = models.Member(
         name=member.name,
-        email=member.email.strip().lower(),
+        email=member.email.strip().lower() if member.email else None,
         phone=member.phone,
         plan_name=member.plan_name,
         expiry_date=member.expiry_date,
+        role="member",
     )
     db.add(new_member)
     db.commit()
@@ -317,22 +337,36 @@ def create_member(member: schemas.MemberCreate, db: Session = Depends(get_db)):
         db.commit()
     return {"message": "Member added", "id": new_member.id}
 
+
+def _resolve_member(request: Request, phone: str | None, db: Session):
+    if phone:
+        member = db.query(models.Member).filter(models.Member.phone == phone.strip()).first()
+        if member:
+            return member
+    user_id = request.session.get("user_id")
+    if user_id:
+        return db.query(models.Member).filter(models.Member.id == user_id).first()
+    return None
+
+
 @app.post("/api/checkin")
-def check_in(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
-    member = db.query(models.Member).filter(models.Member.phone == payload.phone).first()
+def check_in(payload: schemas.CheckInRequest, request: Request, db: Session = Depends(get_db)):
+    member = _resolve_member(request, payload.phone, db)
     if not member:
         raise HTTPException(status_code=404, detail="Member not found. Register on /admin or try demo: 9876543210")
 
-    # Anti-spam: blocks duplicate check-ins within 10 minutes
     already_inside = db.query(models.Attendance).filter(
         models.Attendance.member_id == member.id,
         models.Attendance.check_out_time.is_(None),
     ).first()
     if already_inside:
-        return {"message": f"Already checked in, {member.name}!", "status": "ok"}
+        return {"name": member.name, "status": "ok", "message": f"Already checked in, {member.name}!"}
 
     db.add(models.Attendance(member_id=member.id, check_in_time=datetime.utcnow()))
     db.commit()
+
+    if not member.expiry_date:
+        return {"name": member.name, "status": "active", "note": f"Welcome, {member.name}! Plan details pending at reception."}
 
     days_left = (member.expiry_date - date.today()).days
     if days_left < 0:
@@ -341,14 +375,15 @@ def check_in(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
         return {"name": member.name, "status": "expiring_soon", "note": f"Welcome, {member.name}! Only {days_left} day(s) left on your plan."}
     return {"name": member.name, "status": "active", "note": f"Welcome, {member.name}! {days_left} days left."}
 
+
 @app.post("/api/checkout")
-def check_out(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
-    member = db.query(models.Member).filter(models.Member.phone == payload.phone).first()
+def check_out(payload: schemas.CheckInRequest, request: Request, db: Session = Depends(get_db)):
+    member = _resolve_member(request, payload.phone, db)
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")
     open_session = db.query(models.Attendance).filter(
         models.Attendance.member_id == member.id,
-        models.Attendance.check_out_time.is_(None)
+        models.Attendance.check_out_time.is_(None),
     ).order_by(models.Attendance.check_in_time.desc()).first()
     if not open_session:
         raise HTTPException(status_code=400, detail="No active check-in found")
@@ -356,22 +391,28 @@ def check_out(payload: schemas.CheckInRequest, db: Session = Depends(get_db)):
     db.commit()
     return {"message": f"Checked out. Great workout, {member.name}!"}
 
+
 @app.get("/api/crowd/live")
 def live_crowd(db: Session = Depends(get_db)):
-    # Auto-expires forgotten check-outs after 90 minutes
     cutoff = datetime.utcnow() - timedelta(minutes=90)
     count = db.query(models.Attendance).filter(
         models.Attendance.check_out_time.is_(None),
-        models.Attendance.check_in_time >= cutoff
+        models.Attendance.check_in_time >= cutoff,
     ).count()
     level = "Low" if count < 6 else ("Moderate" if count < 15 else "Busy")
     return {"count": count, "level": level}
 
+
 @app.get("/api/members/expiring")
-def expiring_members(days: int = 3, db: Session = Depends(get_db)):
+def expiring_members(
+    days: int = 3,
+    db: Session = Depends(get_db),
+    admin: models.Member = Depends(require_admin),
+):
     limit_date = date.today() + timedelta(days=days)
     members = db.query(models.Member).filter(
-        models.Member.expiry_date <= limit_date
+        models.Member.expiry_date.isnot(None),
+        models.Member.expiry_date <= limit_date,
     ).order_by(models.Member.expiry_date).all()
     results = []
     for m in members:
@@ -384,20 +425,27 @@ def expiring_members(days: int = 3, db: Session = Depends(get_db)):
             "plan_name": m.plan_name,
             "expiry_date": str(m.expiry_date),
             "days_left": days_left,
-            "whatsapp_url": f"https://wa.me/91{m.phone}?text={quote(msg)}"
+            "whatsapp_url": f"https://wa.me/91{m.phone}?text={quote(msg)}" if m.phone else None,
         })
     return results
 
+
 @app.post("/api/members/{member_id}/renew")
-def renew_member(member_id: int, req: schemas.RenewRequest, db: Session = Depends(get_db)):
+def renew_member(
+    member_id: int,
+    req: schemas.RenewRequest,
+    db: Session = Depends(get_db),
+    admin: models.Member = Depends(require_admin),
+):
     member = db.query(models.Member).filter(models.Member.id == member_id).first()
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")
-    base_date = max(member.expiry_date, date.today())
+    base_date = max(member.expiry_date, date.today()) if member.expiry_date else date.today()
     member.expiry_date = base_date + timedelta(days=30 * req.months)
     db.add(models.Payment(member_id=member.id, amount=req.amount, months_added=req.months))
     db.commit()
     return {"message": "Renewed", "new_expiry_date": str(member.expiry_date)}
+
 
 @app.get("/api/stats")
 def stats(
@@ -406,11 +454,20 @@ def stats(
 ):
     total_members = db.query(models.Member).count()
     today = date.today()
-    expiring = db.query(models.Member).filter(models.Member.expiry_date <= today + timedelta(days=3)).count()
+    expiring = db.query(models.Member).filter(
+        models.Member.expiry_date.isnot(None),
+        models.Member.expiry_date <= today + timedelta(days=3),
+    ).count()
     revenue = db.query(func.coalesce(func.sum(models.Payment.amount), 0)).scalar()
     rows = db.query(models.Attendance.check_in_time).all()
     hour_counts = {}
     for (ts,) in rows:
-        hour_counts[ts.hour] = hour_counts.get(ts.hour, 0) + 1
+        if ts:
+            hour_counts[ts.hour] = hour_counts.get(ts.hour, 0) + 1
     peak_hours = [{"hour": h, "visits": hour_counts.get(h, 0)} for h in range(6, 22)]
-    return {"total_members": total_members, "expiring_count": expiring, "revenue": revenue, "peak_hours": peak_hours}
+    return {
+        "total_members": total_members,
+        "expiring_count": expiring,
+        "revenue": revenue,
+        "peak_hours": peak_hours,
+    }
