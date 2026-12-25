@@ -61,12 +61,21 @@ oauth.register(
 )
 
 
+
+
 @app.get("/auth/login")
 async def login(request: Request):
     redirect_uri = str(request.url_for("auth_callback"))
     if "fitdossier.me" in redirect_uri:
         redirect_uri = redirect_uri.replace("http://", "https://", 1)
     return await oauth.google.authorize_redirect(request, redirect_uri)
+
+
+@app.get("/auth/google")
+async def google_login_alias():
+    return RedirectResponse(url="/auth/login", status_code=307)
+
+
 
 
 @app.get("/auth/callback")
