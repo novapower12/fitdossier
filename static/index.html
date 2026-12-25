@@ -85,7 +85,8 @@
       document.getElementById('loggedOutView').classList.add('hidden');
       document.getElementById('loggedInView').classList.remove('hidden');
       document.getElementById('memberName').textContent = me.name;
-      document.getElementById('memberStreak').textContent = `🔥 ${me.weekly_visits} workout${me.weekly_visits === 1 ? '' : 's'} this week`;
+      const count = Number(me.workouts_this_week ?? me.weekly_visits ?? 0);
+document.getElementById('memberStreak').textContent = `🔥 ${Number.isFinite(count) ? count : 0} workouts this week`;
 
       const banner = document.getElementById('expiryBanner');
       if (me.days_left < 0) {
@@ -139,6 +140,7 @@
         body: JSON.stringify({ phone: currentPhone })
       });
       const data = await res.json();
+      
       if (!res.ok) {
         const msg = Array.isArray(data.detail) ? data.detail[0].msg : (data.detail || 'Check-out failed');
         return showStatus(msg, false);
