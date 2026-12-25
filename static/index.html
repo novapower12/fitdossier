@@ -1,158 +1,246 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FitDossier — Live Crowd & Check-In</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
-    <div class="flex items-center justify-center mb-5">
-     <div class="flex items-center gap-3">
-<img src="/static/logo.png" alt="FitDossier — Live • Track • Train" class="h-20 w-auto rounded-xl border border-zinc-800 object-contain">  <div>
-    <h1 class="text-xl font-bold text-emerald-400">FitDossier</h1>
-    <p class="text-xs text-zinc-400">Live Occupancy & Smart Check-In</p>
-  </div>
-</div>
-    </div>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4 antialiased">
+  <main class="w-full max-w-md rounded-2xl bg-zinc-900/90 border border-zinc-800 p-6 shadow-2xl space-y-5">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="/static/logo.png" alt="FitDossier" class="w-11 h-11 rounded-xl object-cover border border-zinc-700" />
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight text-white">FitDossier</h1>
+          <p class="text-xs text-zinc-400">Live Occupancy &amp; Smart Check-In</p>
+        </div>
+      </div>
+      <span id="roleBadge" class="text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+        Member
+      </span>
+    </header>
 
-    <!-- Live Crowd Card -->
-    <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-5 text-center mb-5">
-      <p class="text-xs uppercase tracking-widest text-zinc-400">Live Occupancy</p>
-      <p id="crowdCount" class="text-5xl font-extrabold my-2">--</p>
-      <span id="crowdLevel" class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400">Loading...</span>
-      <p class="text-[11px] text-zinc-500 mt-2">Auto-expires forgotten check-outs after 90 min</p>
-    </div>
+    <!-- Live Occupancy Card -->
+    <section class="rounded-xl bg-zinc-950/80 border border-zinc-800/90 p-5 text-center space-y-2">
+      <p class="text-[11px] uppercase tracking-[0.16em] text-zinc-400">Live Occupancy</p>
+      <div id="crowdCount" class="text-5xl font-bold tabular-nums tracking-tight text-white">0</div>
+      <div>
+        <span id="crowdLevel" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          Low Crowd
+        </span>
+      </div>
+      <p class="text-xs text-zinc-500 pt-1">Auto-expires forgotten check-outs after 90 min</p>
+    </section>
 
-    <!-- 1. Logged-Out View: Google Sign-In -->
-    <div id="loggedOutView" class="hidden space-y-3 text-center">
-      <p class="text-xs text-zinc-400">Sign in once with Google to mark attendance with 1 tap every day.</p>
-      <a href="/auth/login"
-        class="flex items-center justify-center gap-2 w-full bg-white hover:bg-zinc-200 text-zinc-900 font-semibold py-2.5 rounded-xl text-sm transition">
+    <!-- Logged Out View -->
+    <section id="loggedOutView" class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 text-center space-y-3">
+      <p class="text-sm text-zinc-300">Sign in with Google to check in and track your weekly workouts.</p>
+      <a href="/auth/google" class="inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 px-4 transition">
         Continue with Google
       </a>
-    </div>
+    </section>
 
-    <!-- 2. Logged-In View -->
-    <div id="loggedInView" class="hidden space-y-4">
-      <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl p-3">
-        <div>
-          <p id="memberName" class="text-sm font-semibold">--</p>
-          <p id="memberStreak" class="text-[11px] text-emerald-400">0 workouts this week</p>
+    <!-- Logged In View -->
+    <section id="loggedInView" class="hidden space-y-4">
+      <!-- Member Card -->
+      <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="memberAvatar" class="w-10 h-10 shrink-0 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-sm font-semibold text-zinc-200">
+              M
+            </div>
+            <div class="min-w-0">
+              <div id="memberName" class="font-medium text-zinc-100 truncate">Member</div>
+              <div id="memberEmail" class="text-xs text-zinc-500 truncate"></div>
+            </div>
+          </div>
+          <a href="/auth/logout" class="shrink-0 text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-4">
+            Sign out
+          </a>
         </div>
-        <a href="/auth/logout" class="text-[11px] text-zinc-400 hover:text-rose-400">Sign out</a>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+          <div id="memberStreak" class="text-xs text-amber-300/95 font-medium">
+            🔥 0 workouts this week
+          </div>
+          <span id="planBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
+            Plan pending
+          </span>
+        </div>
+
+        <div id="expiryBanner" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
       </div>
 
-      <!-- Expiry Banner -->
-      <div id="expiryBanner" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
+      <!-- Optional Admin Link (shown only when role === 'admin') -->
+      <a id="adminLink" href="/static/admin.html" class="hidden w-full text-center text-xs font-medium py-2 rounded-xl border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 text-zinc-200 transition">
+        Open Admin Console →
+      </a>
 
-      
-      <!-- 1-Tap Check-In / Check-Out -->
+      <!-- Actions -->
       <div class="grid grid-cols-2 gap-3">
-        <button onclick="doCheckIn()" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 rounded-xl text-sm transition">
+        <button id="checkInBtn" onclick="doCheckIn()" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 px-4 transition">
           Check In
         </button>
-        <button onclick="doCheckOut()" class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+        <button id="checkOutBtn" onclick="doCheckOut()" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-medium py-2.5 px-4 border border-zinc-700 transition">
           Check Out
         </button>
       </div>
+    </section>
 
-      <div id="statusBox" class="hidden text-xs rounded-xl px-3 py-2.5 border"></div>
-    </div>
-  </div>
+    <!-- Status Banner -->
+    <div id="statusBox" aria-live="polite" class="hidden text-xs rounded-xl px-3.5 py-2.5 border border-zinc-800 bg-zinc-950 text-zinc-300"></div>
+
+    <!-- Footer -->
+    <footer class="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
+      <span>FitDossier</span>
+      <span id="syncText">Syncing live…</span>
+    </footer>
+  </main>
 
   <script>
-    let currentPhone = "";  
+    let currentPhone = "";
+
+    function showStatus(msg, ok = true) {
+      const box = document.getElementById("statusBox");
+      const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      box.textContent = `${msg} · ${time}`;
+      box.className = ok
+        ? "text-xs rounded-xl px-3.5 py-2.5 border border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+        : "text-xs rounded-xl px-3.5 py-2.5 border border-rose-500/30 bg-rose-500/10 text-rose-200";
+    }
+
     async function loadCrowd() {
-      const res = await fetch('/api/crowd/live');
-      const data = await res.json();
-      document.getElementById('crowdCount').textContent = data.count;
-      document.getElementById('crowdLevel').textContent = `${data.level} Crowd`;
+      try {
+        const res = await fetch("/api/crowd/live");
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById("crowdCount").textContent = data.count ?? 0;
+
+        const level = data.level ?? "Low";
+        const levelEl = document.getElementById("crowdLevel");
+        const dotColor =
+          level.toLowerCase() === "high" ? "bg-rose-400" :
+          level.toLowerCase() === "moderate" ? "bg-amber-400" : "bg-emerald-400";
+        const badgeStyle =
+          level.toLowerCase() === "high"
+            ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
+            : level.toLowerCase() === "moderate"
+              ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+              : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+
+        levelEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${badgeStyle}`;
+        levelEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>${level} Crowd`;
+
+        const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        document.getElementById("syncText").textContent = `Updated ${time}`;
+      } catch {
+        document.getElementById("syncText").textContent = "Offline";
+      }
     }
 
     async function loadMe() {
-      const res = await fetch('/api/me');
+      const res = await fetch("/api/me");
+      if (res.status === 401) {
+        document.getElementById("loggedOutView").classList.remove("hidden");
+        document.getElementById("loggedInView").classList.add("hidden");
+        return;
+      }
       const me = await res.json();
-
       if (!me.logged_in) {
-        document.getElementById('loggedOutView').classList.remove('hidden');
-        document.getElementById('loggedInView').classList.add('hidden');
+        document.getElementById("loggedOutView").classList.remove("hidden");
+        document.getElementById("loggedInView").classList.add("hidden");
         return;
       }
 
-      
-      document.getElementById('loggedOutView').classList.add('hidden');
-      document.getElementById('loggedInView').classList.remove('hidden');
-      document.getElementById('memberName').textContent = me.name;
-      const count = Number(me.workouts_this_week ?? me.weekly_visits ?? 0);
-document.getElementById('memberStreak').textContent = `🔥 ${Number.isFinite(count) ? count : 0} workouts this week`;
+      document.getElementById("loggedOutView").classList.add("hidden");
+      document.getElementById("loggedInView").classList.remove("hidden");
 
-      const banner = document.getElementById('expiryBanner');
-      if (me.days_left < 0) {
-        banner.className = 'text-xs rounded-xl px-3 py-2 border bg-rose-500/10 border-rose-500/40 text-rose-300';
-        banner.textContent = `Plan expired ${Math.abs(me.days_left)} day(s) ago (${me.expiry_date}).`;
-        banner.classList.remove('hidden');
-      } else if (me.days_left <= 3) {
-        banner.className = 'text-xs rounded-xl px-3 py-2 border bg-amber-500/10 border-amber-500/40 text-amber-300';
-        banner.textContent = `Only ${me.days_left} day(s) left on your plan (${me.expiry_date}).`;
-        banner.classList.remove('hidden');
+      const name = me.name || "Member";
+      currentPhone = me.phone || "";
+      document.getElementById("memberName").textContent = name;
+      document.getElementById("memberAvatar").textContent = name.charAt(0).toUpperCase();
+      document.getElementById("memberEmail").textContent = me.email || "";
+
+      const count = Number(me.workouts_this_week ?? 0);
+      document.getElementById("memberStreak").textContent =
+        `🔥 ${Number.isFinite(count) ? count : 0} workouts this week`;
+
+      const roleBadge = document.getElementById("roleBadge");
+      if (me.role === "admin") {
+        roleBadge.textContent = "Admin";
+        roleBadge.className = "text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30";
+        document.getElementById("adminLink").classList.remove("hidden");
       } else {
-        banner.classList.add('hidden');
+        roleBadge.textContent = "Member";
+        roleBadge.className = "text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30";
+        document.getElementById("adminLink").classList.add("hidden");
       }
 
-      if (!me.phone) {
-        document.getElementById('phonePromptCard').classList.remove('hidden');
+      const planBadge = document.getElementById("planBadge");
+      const banner = document.getElementById("expiryBanner");
+      if (!me.expiry_date) {
+        planBadge.textContent = "Plan pending";
+        planBadge.className = "text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700";
+        banner.className = "hidden";
       } else {
-        document.getElementById('phonePromptCard').classList.add('hidden');
+        const exp = new Date(me.expiry_date + "T00:00:00");
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const daysLeft = Math.ceil((exp - today) / 86400000);
+
+        if (daysLeft < 0) {
+          planBadge.textContent = "Expired";
+          planBadge.className = "text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30";
+          banner.className = "text-xs rounded-lg px-3 py-2 border bg-rose-500/10 border-rose-500/30 text-rose-200";
+          banner.textContent = `Plan expired ${Math.abs(daysLeft)} day(s) ago (${me.expiry_date}).`;
+        } else if (daysLeft <= 3) {
+          planBadge.textContent = `${daysLeft}d left`;
+          planBadge.className = "text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+          banner.className = "text-xs rounded-lg px-3 py-2 border bg-amber-500/10 border-amber-500/30 text-amber-200";
+          banner.textContent = `Plan expires in ${daysLeft} day(s) (${me.expiry_date}).`;
+        } else {
+          planBadge.textContent = `Active · ${me.expiry_date}`;
+          planBadge.className = "text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+          banner.className = "hidden";
+        }
       }
     }
 
-    function showStatus(msg, ok = true) {
-      const box = document.getElementById('statusBox');
-      box.textContent = msg;
-      box.className = ok
-        ? 'text-xs rounded-xl px-3 py-2.5 border bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
-        : 'text-xs rounded-xl px-3 py-2.5 border bg-rose-500/10 border-rose-500/40 text-rose-300';
-      box.classList.remove('hidden');
-    }
-
-   async function doCheckIn() {
-      const res = await fetch('/api/checkin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: currentPhone })
+    async function doCheckIn() {
+      const res = await fetch("/api/checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: currentPhone }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const msg = Array.isArray(data.detail) ? data.detail[0].msg : (data.detail || 'Check-in failed');
+        const msg = Array.isArray(data.detail) ? data.detail[0]?.msg : (data.detail || "Check-in failed");
         return showStatus(msg, false);
       }
-      showStatus(data.note || data.message || 'Checked in!', data.status !== 'expired');
-      loadCrowd();
-      loadMe();
+      showStatus(data.note || data.message || "Checked in!", data.status !== "expired");
+      await Promise.all([loadCrowd(), loadMe()]);
     }
 
     async function doCheckOut() {
-      const res = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: currentPhone })
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: currentPhone }),
       });
-      const data = await res.json();
-      
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const msg = Array.isArray(data.detail) ? data.detail[0].msg : (data.detail || 'Check-out failed');
+        const msg = Array.isArray(data.detail) ? data.detail[0]?.msg : (data.detail || "Check-out failed");
         return showStatus(msg, false);
       }
-      showStatus(data.message || 'Checked out!', true);
-      loadCrowd();
+      showStatus(data.message || "Checked out!", true);
+      await Promise.all([loadCrowd(), loadMe()]);
     }
-
-    
 
     loadCrowd();
     loadMe();
   </script>
 </body>
-</html> 
+</html>
