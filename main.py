@@ -127,14 +127,16 @@ def get_me(request: Request, db: Session = Depends(get_db)):
         return {"logged_in": False}
 
     week_ago = datetime.utcnow() - timedelta(days=7)
-    workouts_this_week = (
-        db.query(models.Attendance)
+    week_rows = (
+        db.query(models.Attendance.check_in_time)
         .filter(
             models.Attendance.member_id == member.id,
             models.Attendance.check_in_time >= week_ago,
         )
-        .count()
+        .all()
     )
+    workouts_this_week = len({row.check_in_time.date() for row in week_rows if row.check_in_time})
+    
 
     return {
         "logged_in": True,
