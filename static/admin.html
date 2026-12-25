@@ -7,117 +7,222 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen p-6">
-  <div class="max-w-5xl mx-auto">
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-      <div>
-        <h1 class="text-2xl font-bold text-emerald-400">FitDossier Admin</h1>
-        <p class="text-xs text-zinc-400">Membership Expiry, Renewals & Peak-Hour Analytics</p>
-      </div>
-      <div class="flex gap-2">
-        <a href="/" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg border border-zinc-700">← Check-In Page</a>
-        <a href="/docs" class="text-xs bg-emerald-500/20 text-emerald-300 px-3 py-2 rounded-lg border border-emerald-500/30">Swagger API</a>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-        <p class="text-xs text-zinc-400">Total Members</p>
-        <p id="statTotal" class="text-3xl font-bold mt-1">--</p>
-      </div>
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-        <p class="text-xs text-zinc-400">Expiring / Expired (3 days)</p>
-        <p id="statExpiring" class="text-3xl font-bold text-amber-400 mt-1">--</p>
-      </div>
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-        <p class="text-xs text-zinc-400">Recorded Revenue</p>
-        <p id="statRevenue" class="text-3xl font-bold text-emerald-400 mt-1">--</p>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-      <div class="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-        <h2 class="text-sm font-semibold mb-3">Peak Hours (Historical Visits)</h2>
-        <canvas id="peakChart" height="120"></canvas>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen p-4 sm:p-6 antialiased">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 bg-zinc-900/80 border border-zinc-800 rounded-2xl px-5 py-4">
+      <div class="flex items-center gap-3.5">
+        <img
+          src="/static/logo.png?v=2"
+          alt="FitDossier logo"
+          class="w-10 h-10 rounded-xl bg-zinc-950 border border-zinc-800 p-1.5 object-contain"
+          onerror="this.style.display='none'"
+        />
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">FitDossier Admin</h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              Admin
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400">Membership Expiry, Renewals &amp; Peak-Hour Analytics</p>
+        </div>
       </div>
 
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-        <h2 class="text-sm font-semibold mb-4">Add New Member</h2>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="loadDashboard()"
+          class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-lg border border-zinc-700 transition cursor-pointer"
+        >
+          Refresh
+        </button>
+        <a
+          href="/"
+          class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-lg border border-zinc-700 transition"
+        >
+          ← Check-In Page
+        </a>
+        <a
+          href="/docs"
+          class="text-xs bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 px-3 py-2 rounded-lg border border-emerald-500/30 transition"
+        >
+          Swagger API
+        </a>
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+        <p class="text-xs uppercase tracking-wider text-zinc-400">Total Members</p>
+        <p id="statTotal" class="text-3xl font-bold text-white mt-1.5">--</p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+        <p class="text-xs uppercase tracking-wider text-zinc-400">Expiring / Expired (3 days)</p>
+        <p id="statExpiring" class="text-3xl font-bold text-amber-400 mt-1.5">--</p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+        <p class="text-xs uppercase tracking-wider text-zinc-400">Recorded Revenue</p>
+        <p id="statRevenue" class="text-3xl font-bold text-emerald-400 mt-1.5">--</p>
+      </div>
+    </section>
+
+    <!-- Analytics + Add Member -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 class="text-sm font-semibold text-zinc-100">Peak Hours (Historical Visits)</h2>
+          <span class="text-[11px] text-zinc-400">Auto-expires forgotten check-outs after 90 min</span>
+        </div>
+        <div class="relative flex-1 min-h-[240px]">
+          <canvas id="peakChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+        <h2 class="text-sm font-semibold text-zinc-100 mb-4">Add New Member</h2>
         <form id="addForm" class="space-y-3">
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Member Name</label>
-            <input name="name" required placeholder="e.g. Rahul Kumar"
-              class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <input
+              name="name"
+              required
+              placeholder="e.g. Rahul Kumar"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500"
+            />
           </div>
-    <div>
-  <label class="block text-xs text-zinc-400 mb-1">Google Email (Gmail ID)</label>
-  <input name="email" type="email" required placeholder="e.g. friend@gmail.com"
-    class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
-</div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Google Email (Gmail ID)</label>
+            <input
+              name="email"
+              type="email"
+              required
+              placeholder="e.g. friend@gmail.com"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500"
+            />
+          </div>
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Phone Number (10 digits)</label>
-            <input name="phone" required maxlength="10" placeholder="e.g. 9876543210"
-              class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <input
+              name="phone"
+              required
+              maxlength="10"
+              placeholder="e.g. 9876543210"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500"
+            />
           </div>
-
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Membership Expiry Date (Type manually)</label>
-            <input id="expiryInput" name="expiry_date" type="text" required
+            <input
+              id="expiryInput"
+              name="expiry_date"
+              type="text"
+              required
               placeholder="DD-MM-YYYY (e.g. 20-01-2027)"
-              class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500"
+            />
             <div class="flex gap-1.5 mt-1.5">
-              <button type="button" onclick="setPlan(1)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300">+1 Mo</button>
-              <button type="button" onclick="setPlan(3)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300">+3 Mo</button>
-              <button type="button" onclick="setPlan(12)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300">+1 Yr</button>
+              <button type="button" onclick="setPlan(1)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300 cursor-pointer">+1 Mo</button>
+              <button type="button" onclick="setPlan(3)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300 cursor-pointer">+3 Mo</button>
+              <button type="button" onclick="setPlan(12)" class="flex-1 text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 py-1 rounded-md text-zinc-300 cursor-pointer">+1 Yr</button>
             </div>
             <p id="dateError" class="hidden text-[11px] text-rose-400 mt-1">Please type date as DD-MM-YYYY (e.g. 20-01-2027)</p>
           </div>
-
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Fees Paid (₹)</label>
-            <input name="amount_paid" type="number" value="1000" placeholder="e.g. 1000"
-              class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <input
+              name="amount_paid"
+              type="number"
+              value="1000"
+              placeholder="e.g. 1000"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+            />
           </div>
-
-          <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 rounded-lg text-sm transition">
+          <button
+            type="submit"
+            class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer"
+          >
             Add Member
           </button>
         </form>
       </div>
-    </div>
+    </section>
 
-    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 overflow-x-auto">
-      <h2 class="text-sm font-semibold mb-3">Expiring & Expired Members (1-Click WhatsApp Reminder)</h2>
-      <table class="w-full text-sm text-left">
-        <thead class="text-xs text-zinc-400 border-b border-zinc-800">
-          <tr><th class="py-2">Name</th><th>Phone</th><th>Expiry</th><th>Status</th><th class="text-right">Actions</th></tr>
-        </thead>
-        <tbody id="expiringBody" class="divide-y divide-zinc-800"></tbody>
-      </table>
-    </div>
-
-    <!-- All Members Table -->
-    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 overflow-x-auto mt-6">
-      <h2 class="text-sm font-semibold mb-3">All Members Directory</h2>
-      <table class="w-full text-sm text-left">
-        <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+    <!-- Expiring & Expired Members -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 overflow-x-auto">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-semibold text-zinc-100">Expiring &amp; Expired Members (1-Click WhatsApp Reminder)</h2>
+        <span class="text-xs text-zinc-400">3-day window</span>
+      </div>
+      <table class="w-full text-sm text-left min-w-[640px]">
+        <thead class="text-xs uppercase tracking-wider text-zinc-400 border-b border-zinc-800">
           <tr>
-            <th class="py-2">Name</th>
-            <th>Phone</th><th>Email</th>
-            <th>Expiry Date</th>
-            <th>Fees Paid</th>
-            <th>Actions</th>
+            <th class="py-2.5 pr-4">Name</th>
+            <th class="py-2.5 pr-4">Phone</th>
+            <th class="py-2.5 pr-4">Expiry</th>
+            <th class="py-2.5 pr-4">Status</th>
+            <th class="py-2.5 text-right">Actions</th>
           </tr>
         </thead>
-        <tbody id="allMembersBody" class="divide-y divide-zinc-800">
-          <tr><td colspan="4" class="py-4 text-center text-zinc-500">Loading members...</td></tr>
+        <tbody id="expiringBody" class="divide-y divide-zinc-800/80"></tbody>
+      </table>
+    </section>
+
+    <!-- All Members Directory -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 overflow-x-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-sm font-semibold text-zinc-100">All Members Directory</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="memberSearch"
+            type="search"
+            oninput="renderMembersDirectory()"
+            placeholder="Search name, email, phone..."
+            class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 w-56"
+          />
+          <select
+            id="memberFilter"
+            onchange="renderMembersDirectory()"
+            class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-emerald-500"
+          >
+            <option value="all">All Members</option>
+            <option value="due">Due / Expired</option>
+            <option value="missing-email">Missing Gmail</option>
+          </select>
+        </div>
+      </div>
+
+      <table class="w-full text-sm text-left min-w-[780px]">
+        <thead class="text-xs uppercase tracking-wider text-zinc-400 border-b border-zinc-800">
+          <tr>
+            <th class="py-2.5 pr-4">Name</th>
+            <th class="py-2.5 pr-4">Phone</th>
+            <th class="py-2.5 pr-4">Email</th>
+            <th class="py-2.5 pr-4">Expiry Date</th>
+            <th class="py-2.5 pr-4">Fees Paid</th>
+            <th class="py-2.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="allMembersBody" class="divide-y divide-zinc-800/80">
+          <tr><td colspan="6" class="py-4 text-center text-zinc-500">Loading members...</td></tr>
         </tbody>
       </table>
-    </div>
+    </section>
   </div>
 
   <script>
     let chart;
+    let allMembersCache = [];
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function setPlan(months) {
       const d = new Date();
@@ -140,6 +245,84 @@
       return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
     }
 
+    function renderMembersDirectory() {
+      const allBody = document.getElementById('allMembersBody');
+      const q = (document.getElementById('memberSearch')?.value || '').trim().toLowerCase();
+      const filter = document.getElementById('memberFilter')?.value || 'all';
+      const today = new Date().toISOString().split('T')[0];
+
+      const filtered = allMembersCache.filter((m) => {
+        const name = (m.name || '').toLowerCase();
+        const phone = (m.phone || '').toLowerCase();
+        const email = (m.email || '').toLowerCase();
+        const matchesQuery = !q || name.includes(q) || phone.includes(q) || email.includes(q);
+        if (!matchesQuery) return false;
+
+        const isExpired = m.expiry_date && m.expiry_date !== '-' && m.expiry_date < today;
+        if (filter === 'due') return Boolean(isExpired);
+        if (filter === 'missing-email') return !email.trim();
+        return true;
+      });
+
+      if (!filtered.length) {
+        allBody.innerHTML = '<tr><td colspan="6" class="py-5 text-center text-zinc-500">No matching members found.</td></tr>';
+        return;
+      }
+
+      allBody.innerHTML = filtered.map((m) => {
+        const hasEmail = Boolean(m.email && m.email.trim());
+        const isExpired = m.expiry_date && m.expiry_date !== '-' && m.expiry_date < today;
+        const safeNameAttr = escapeHtml(m.name);
+
+        return `
+          <tr class="hover:bg-zinc-950/50 transition">
+            <td class="py-3 pr-4 font-medium text-white">${escapeHtml(m.name)}</td>
+            <td class="pr-4 text-zinc-400">${escapeHtml(m.phone)}</td>
+            <td class="pr-4">
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="email"
+                  id="email-${m.id}"
+                  value="${escapeHtml(m.email || '')}"
+                  placeholder="Add Gmail"
+                  oninput="markEmailUnsaved(${m.id})"
+                  class="px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-white text-xs w-44 focus:outline-none focus:border-emerald-500"
+                />
+                <button
+                  id="save-btn-${m.id}"
+                  type="button"
+                  onclick="saveMemberEmail(${m.id})"
+                  class="transition-all duration-150 active:scale-95 cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold min-w-[60px] ${
+                    hasEmail
+                      ? 'bg-zinc-800 text-emerald-400 border border-emerald-500/50'
+                      : 'bg-emerald-500 text-zinc-950 border border-emerald-500 hover:bg-emerald-400'
+                  }"
+                >${hasEmail ? 'Saved' : 'Save'}</button>
+              </div>
+            </td>
+            <td class="pr-4 text-zinc-400">${escapeHtml(m.expiry_date)}</td>
+            <td class="pr-4">
+              ${
+                isExpired
+                  ? '<span class="text-rose-400 font-semibold text-xs bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded-full">Due</span>'
+                  : `<span class="text-emerald-400 font-semibold">₹${escapeHtml(m.amount_paid ?? 0)}</span>`
+              }
+            </td>
+            <td class="text-right">
+              <button
+                type="button"
+                data-member-name="${safeNameAttr}"
+                onclick="deleteMember(${m.id}, this.dataset.memberName)"
+                class="bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     async function loadDashboard() {
       const [statsRes, expRes] = await Promise.all([
         fetch('/api/stats'),
@@ -153,123 +336,98 @@
       document.getElementById('statRevenue').textContent = `₹${stats.revenue}`;
 
       const tbody = document.getElementById('expiringBody');
-      tbody.innerHTML = expiring.map(m => `
-        <tr>
-          <td class="py-3 font-medium">${m.name}</td>
-          <td class="text-zinc-400">${m.phone}</td>
-          <td class="text-zinc-400">${m.expiry_date}</td>
-          <td>${m.days_left < 0
-            ? `<span class="text-xs bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded-full">Expired (${Math.abs(m.days_left)}d)</span>`
-            : `<span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">${m.days_left}d left</span>`}
-          </td>
+      tbody.innerHTML = expiring.map((m) => `
+        <tr class="hover:bg-zinc-950/50 transition">
+          <td class="py-3 pr-4 font-medium text-white">${escapeHtml(m.name)}</td>
+          <td class="pr-4 text-zinc-400">${escapeHtml(m.phone)}</td>
+          <td class="pr-4 text-zinc-400">${escapeHtml(m.expiry_date)}</td>
+          <td class="pr-4">${
+            m.days_left < 0
+              ? `<span class="text-xs bg-rose-500/15 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full">Expired (${Math.abs(m.days_left)}d)</span>`
+              : `<span class="text-xs bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full">${m.days_left}d left</span>`
+          }</td>
           <td class="text-right space-x-2">
-            <a href="${m.whatsapp_url}" target="_blank" class="inline-block text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg">WhatsApp</a>
-            <button onclick="renew(${m.id}, ${m.amount_paid ?? 0})" class="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1 rounded-lg">+1 Month</button>
+            <a href="${escapeHtml(m.whatsapp_url)}" target="_blank" class="inline-block text-xs bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold px-2.5 py-1 rounded-lg transition">WhatsApp</a>
+            <button type="button" onclick="renew(${m.id}, ${m.amount_paid ?? 0})" class="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1 rounded-lg transition cursor-pointer">+1 Month</button>
           </td>
-        </tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-zinc-500">All memberships are up to date!</td></tr>';
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="py-4 text-center text-zinc-500">All memberships are up to date!</td></tr>';
 
       const ctx = document.getElementById('peakChart').getContext('2d');
       if (chart) chart.destroy();
       chart = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: stats.peak_hours.map(p => `${p.hour}:00`),
-          datasets: [{ label: 'Visits', data: stats.peak_hours.map(p => p.visits), backgroundColor: '#10b981', borderRadius: 4 }]
+          labels: stats.peak_hours.map((p) => `${p.hour}:00`),
+          datasets: [{
+            label: 'Visits',
+            data: stats.peak_hours.map((p) => p.visits),
+            backgroundColor: '#10b981',
+            borderRadius: 6
+          }]
         },
-        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#a1a1aa' }, grid: { color: 'rgba(63,63,70,0.35)' } },
+            y: { beginAtZero: true, ticks: { color: '#a1a1aa' }, grid: { color: 'rgba(63,63,70,0.35)' } }
+          }
+        }
       });
 
-      // Safely load All Members table without breaking the chart
       const allBody = document.getElementById('allMembersBody');
       try {
         const allRes = await fetch('/api/members');
         if (allRes.ok) {
           const allMembers = await allRes.json();
-          const list = Array.isArray(allMembers) ? allMembers : (allMembers.members || []);
-         allBody.innerHTML = list.map(m => {
-    const hasEmail = Boolean(m.email && m.email.trim());
-    const today = new Date().toISOString().split('T')[0];
-const isExpired = m.expiry_date && m.expiry_date !== '-' && m.expiry_date < today;
-    return `
-    <tr>
-        <td class="py-3 font-medium">${m.name}</td>
-        <td class="text-zinc-400">${m.phone}</td>
-        <td>
-            <div style="display:flex; gap:6px; align-items:center;">
-                <input
-                    type="email"
-                    id="email-${m.id}"
-                    value="${m.email || ''}"
-                    placeholder="Add Gmail"
-                    oninput="markEmailUnsaved(${m.id})"
-                    style="padding:4px 8px; border-radius:6px; border:1px solid #333; background:#1a1a1a; color:#fff; width:175px;"
-                />
-                <button
-                    id="save-btn-${m.id}"
-                    onclick="saveMemberEmail(${m.id})"
-                    class="transition-all duration-150 active:scale-95 cursor-pointer"
-                    style="padding:4px 10px; border-radius:6px; font-weight:600; min-width:62px; ${hasEmail
-                        ? 'background:#1f2937; color:#10b981; border:1px solid #10b981;'
-                        : 'background:#10b981; color:#000; border:1px solid #10b981;'}"
-                >${hasEmail ? 'Saved' : 'Save'}</button>
-            </div>
-        </td>
-        <td class="text-zinc-400">${m.expiry_date}</td>
-        <td>
-    ${isExpired
-        ? `<span style="color:#f87171; font-weight:600;">Due</span>`
-: `<span class="text-emerald-400 font-semibold">₹${m.amount_paid ?? 0}</span>`}    </td>
-<td>
-  <button onclick="deleteMember(${m.id}, '${m.name}')" class="bg-rose-500/20 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 rounded-lg px-2.5 py-1 text-xs font-medium">
-    Delete
-  </button>
-</td>
-</tr>
-    `;
-    
-}).join('');
+          allMembersCache = Array.isArray(allMembers) ? allMembers : (allMembers.members || []);
+          renderMembersDirectory();
         } else {
-          allBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-zinc-500">All members endpoint not available yet.</td></tr>';
+          allBody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-zinc-500">All members endpoint not available yet.</td></tr>';
         }
       } catch (err) {
         console.error('Could not load all members:', err);
-        allBody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-rose-400">Could not load members list.</td></tr>';
+        allBody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-rose-400">Could not load members list.</td></tr>';
       }
     }
-async function deleteMember(id, name) {
-  if (!confirm(`Delete ${name}? This also removes their attendance & payment records.`)) return;
-  const res = await fetch(`/api/members/${id}`, { method: 'DELETE' });
-  if (res.ok) {
-    loadDashboard();
-  } else {
-    const data = await res.json();
-    alert(data.detail || 'Failed to delete member');
-  }
-}
+
+    async function deleteMember(id, name) {
+      if (!confirm(`Delete ${name}? This also removes their attendance & payment records.`)) return;
+      const res = await fetch(`/api/members/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        loadDashboard();
+      } else {
+        const data = await res.json();
+        alert(data.detail || 'Failed to delete member');
+      }
+    }
+
     async function renew(memberId, lastAmount = 0) {
-  const input = prompt("Enter fees paid for this renewal (₹):", lastAmount || "");
-  if (input === null) return;
+      const input = prompt('Enter fees paid for this renewal (₹):', lastAmount || '');
+      if (input === null) return;
 
-  const amount_paid = Number(input.trim() || 0);
-  if (Number.isNaN(amount_paid) || amount_paid < 0) {
-    alert("Please enter a valid amount");
-    return;
-  }
+      const amount_paid = Number(input.trim() || 0);
+      if (Number.isNaN(amount_paid) || amount_paid < 0) {
+        alert('Please enter a valid amount');
+        return;
+      }
 
-  const res = await fetch(`/api/admin/members/${memberId}/renew`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ amount_paid })
-  });
+      const res = await fetch(`/api/admin/members/${memberId}/renew`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount_paid })
+      });
 
-  if (!res.ok) {
-    const data = await res.json();
-    alert(data.detail || "Could not renew member");
-    return;
-  }
+      if (!res.ok) {
+        const data = await res.json();
+        alert(data.detail || 'Could not renew member');
+        return;
+      }
 
-  loadDashboard();
-}
+      loadDashboard();
+    }
 
     document.getElementById('addForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -286,7 +444,8 @@ async function deleteMember(id, name) {
       await fetch('/api/members', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({email: fd.get('email').trim().toLowerCase(),
+        body: JSON.stringify({
+          email: fd.get('email').trim().toLowerCase(),
           name: fd.get('name'),
           phone: fd.get('phone'),
           expiry_date: isoDate,
@@ -296,61 +455,58 @@ async function deleteMember(id, name) {
       e.target.reset();
       loadDashboard();
     };
+
+    function markEmailUnsaved(memberId) {
+      const btn = document.getElementById(`save-btn-${memberId}`);
+      if (!btn) return;
+      btn.textContent = 'Save';
+      btn.className = 'transition-all duration-150 active:scale-95 cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold min-w-[60px] bg-emerald-500 text-zinc-950 border border-emerald-500 hover:bg-emerald-400';
+    }
+
+    async function saveMemberEmail(memberId) {
+      const input = document.getElementById(`email-${memberId}`);
+      const btn = document.getElementById(`save-btn-${memberId}`);
+      const email = input.value.trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (email && !emailRegex.test(email)) {
+        alert('Please enter a valid email address (e.g. name@gmail.com)');
+        return;
+      }
+
+      btn.textContent = 'Saving...';
+      btn.disabled = true;
+      btn.style.opacity = '0.7';
+
+      try {
+        const res = await fetch(`/api/admin/members/${memberId}/email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.detail || 'Could not save email');
+          markEmailUnsaved(memberId);
+          return;
+        }
+
+        const cached = allMembersCache.find((m) => m.id === memberId);
+        if (cached) cached.email = email;
+
+        if (email) {
+          btn.textContent = 'Saved';
+          btn.className = 'transition-all duration-150 active:scale-95 cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold min-w-[60px] bg-zinc-800 text-emerald-400 border border-emerald-500/50';
+        } else {
+          markEmailUnsaved(memberId);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+      }
+    }
+
     loadDashboard();
-
-        function markEmailUnsaved(memberId) {
-          const btn = document.getElementById(`save-btn-${memberId}`);
-          if (!btn) return;
-          btn.textContent = "Save";
-          btn.style.background = "#10b981";
-          btn.style.color = "#000";
-          btn.style.border = "1px solid #10b981";
-        }
-
-        async function saveMemberEmail(memberId) {
-          const input = document.getElementById(`email-${memberId}`);
-          const btn = document.getElementById(`save-btn-${memberId}`);
-          const email = input.value.trim();
-          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          if (email && !emailRegex.test(email)) {
-            alert("Please enter a valid email address (e.g. name@gmail.com)");
-            return;
-}
-
-          
-          
-
-          btn.textContent = "Saving...";
-          btn.disabled = true;
-          btn.style.opacity = "0.7";
-
-          try {
-            const res = await fetch(`/api/admin/members/${memberId}/email`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email })
-            });
-
-            const data = await res.json();
-            if (!res.ok) {
-              alert(data.detail || "Could not save email");
-              markEmailUnsaved(memberId);
-              return;
-            }
-
-            if (email) {
-              btn.textContent = "Saved";
-              btn.style.background = "#1f2937";
-              btn.style.color = "#10b981";
-              btn.style.border = "1px solid #10b981";
-            } else {
-              markEmailUnsaved(memberId);
-            }
-          } finally {
-            btn.disabled = false;
-            btn.style.opacity = "1";
-          }
-        }
-    </script>
+  </script>
 </body>
 </html>
