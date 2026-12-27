@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FitDossier — Live Crowd & Check-In</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes stickerPop {
+      0% { transform: translateY(24px) scale(0.5) rotate(-10deg); opacity: 0; }
+      30% { opacity: 1; }
+      100% { transform: translateY(-90px) scale(1.15) rotate(14deg); opacity: 0; }
+    }
+    .gym-sticker {
+      position: absolute;
+      font-size: 2rem;
+      animation: stickerPop 1.4s ease-out forwards;
+    }
+  </style>
 </head>
 <body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4 antialiased">
   <main class="w-full max-w-md rounded-2xl bg-zinc-900/90 border border-zinc-800 p-6 shadow-2xl space-y-5">
@@ -78,7 +90,8 @@
       <a id="adminLink" href="/static/admin.html" class="hidden w-full text-center text-xs font-medium py-2 rounded-xl border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 text-zinc-200 transition">
         Open Admin Console →
       </a>
-    <!-- Attendance History Grid -->
+
+      <!-- Attendance History Grid -->
       <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -103,6 +116,7 @@
           <span id="attendanceDetail" class="text-zinc-400 truncate max-w-[140px]">Tap a day</span>
         </div>
       </div>
+
       <!-- Swipe Check-In / Check-Out Track -->
       <div class="space-y-2">
         <div
@@ -132,6 +146,7 @@
           </button>
         </div>
       </div>
+    </section>
 
     <!-- Status Banner -->
     <div id="statusBox" aria-live="polite" class="hidden text-xs rounded-xl px-3.5 py-2.5 border border-zinc-800 bg-zinc-950 text-zinc-300"></div>
@@ -142,29 +157,90 @@
       <span id="syncText">Syncing live…</span>
     </footer>
   </main>
-<style>
-    @keyframes stickerPop {
-      0% { transform: translateY(24px) scale(0.5) rotate(-10deg); opacity: 0; }
-      30% { opacity: 1; }
-      100% { transform: translateY(-90px) scale(1.15) rotate(14deg); opacity: 0; }
-    }
-    .gym-sticker {
-      position: absolute;
-      font-size: 2rem;
-      animation: stickerPop 1.4s ease-out forwards;
-    }
-  </style>
+
   <!-- Full-Screen Check-In / Check-Out Transition -->
   <div id="gymTransitionOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/90 backdrop-blur-md transition-opacity duration-300 opacity-0 pointer-events-none">
     <div id="gymStickerLayer" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
     <div class="relative z-10 text-center space-y-3 px-6">
-      <img id="gymTransitionGif" src="" alt="Gym transition" class="mx-auto h-44 w-44 rounded-2xl object-cover border border-emerald-400/40 shadow-2xl" />
+      <img id="gymTransitionGif" src="" alt="Gym transition" class="mx-auto h-44 w-44 rounded-2xl object-cover border border-emerald-400/40 shadow-2xl hidden" />
+      <div id="gymTransitionBadge" class="mx-auto inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-4xl shadow-xl">🏋️</div>
       <div id="gymTransitionTitle" class="text-2xl font-bold tracking-tight text-white">You’re Ready. Lock In.</div>
-      <div id="gymTransitionSub" class="text-xs uppercase trackiinitSwipeControl()ng-widest text-emerald-400">Checked In · FitDossier</div>
+      <div id="gymTransitionSub" class="text-xs uppercase tracking-widest text-emerald-400">Checked In · FitDossier</div>
     </div>
   </div>
+
   <script>
     let currentPhone = "";
+    const CHECKIN_GIF_URL = "/static/checkin.gif";
+    const CHECKOUT_GIF_URL = "/static/checkout.gif";
+
+    let gymTransitionTimer = null;
+    let gymTransitionHideTimer = null;
+
+    function playGymTransition(type = "checkin") {
+      const overlay = document.getElementById("gymTransitionOverlay");
+      const layer = document.getElementById("gymStickerLayer");
+      const gif = document.getElementById("gymTransitionGif");
+      const badge = document.getElementById("gymTransitionBadge");
+      const title = document.getElementById("gymTransitionTitle");
+      const sub = document.getElementById("gymTransitionSub");
+      if (!overlay || !layer || !title || !sub) return;
+
+      const isCheckIn = type === "checkin";
+      const stickers = isCheckIn
+        ? ["🏋️", "🔥", "💪", "⚡", "🥇", "🎯"]
+        : ["🧊", "💧", "✨", "👏", "🛌", "📉"];
+
+      clearTimeout(gymTransitionTimer);
+      clearTimeout(gymTransitionHideTimer);
+
+      if (badge) {
+        badge.textContent = isCheckIn ? "🏋️" : "🧊";
+        badge.classList.remove("hidden");
+      }
+
+      if (gif) {
+        gif.classList.add("hidden");
+        gif.onload = () => {
+          gif.classList.remove("hidden");
+          if (badge) badge.classList.add("hidden");
+        };
+        gif.onerror = () => {
+          gif.classList.add("hidden");
+          if (badge) badge.classList.remove("hidden");
+        };
+        gif.src = `${isCheckIn ? CHECKIN_GIF_URL : CHECKOUT_GIF_URL}?t=${Date.now()}`;
+      }
+
+      title.textContent = isCheckIn ? "You’re Ready. Lock In." : "Session Complete. Recover Well.";
+      sub.textContent = isCheckIn ? "Checked In · Crowd Updated" : "Checked Out · Rest Up";
+      sub.className = isCheckIn
+        ? "text-xs uppercase tracking-widest text-emerald-400"
+        : "text-xs uppercase tracking-widest text-amber-300";
+
+      layer.innerHTML = "";
+      for (let i = 0; i < 16; i++) {
+        const el = document.createElement("span");
+        el.className = "gym-sticker";
+        el.textContent = stickers[i % stickers.length];
+        el.style.left = `${Math.random() * 88 + 6}%`;
+        el.style.top = `${Math.random() * 70 + 18}%`;
+        el.style.animationDelay = `${(i % 5) * 0.08}s`;
+        layer.appendChild(el);
+      }
+
+      overlay.classList.remove("hidden", "pointer-events-none");
+      overlay.classList.add("flex");
+      requestAnimationFrame(() => overlay.classList.remove("opacity-0"));
+
+      gymTransitionTimer = setTimeout(() => {
+        overlay.classList.add("opacity-0");
+        gymTransitionHideTimer = setTimeout(() => {
+          overlay.classList.add("hidden", "pointer-events-none");
+          overlay.classList.remove("flex");
+        }, 300);
+      }, 1700);
+    }
 
     function showStatus(msg, ok = true) {
       const box = document.getElementById("statusBox");
@@ -222,7 +298,6 @@
       document.getElementById("loggedInView").classList.remove("hidden");
       loadAttendance();
 
-
       const name = me.name || "Member";
       currentPhone = me.phone || "";
       document.getElementById("memberName").textContent = name;
@@ -273,7 +348,8 @@
         }
       }
     }
-let currentAttendanceDays = 14;
+
+    let currentAttendanceDays = 14;
 
     async function loadAttendance(days = currentAttendanceDays) {
       currentAttendanceDays = days;
@@ -322,6 +398,7 @@ let currentAttendanceDays = 14;
         grid.innerHTML = "";
       }
     }
+
     async function doCheckIn() {
       const res = await fetch("/api/checkin", {
         method: "POST",
@@ -335,7 +412,7 @@ let currentAttendanceDays = 14;
       }
       showStatus(data.note || data.message || "Checked in!", data.status !== "expired");
       playGymTransition("checkin");
-     await Promise.all([loadCrowd(), loadMe(), loadAttendance()]);
+      await Promise.all([loadCrowd(), loadMe(), loadAttendance()]);
     }
 
     async function doCheckOut() {
@@ -349,140 +426,96 @@ let currentAttendanceDays = 14;
         const msg = Array.isArray(data.detail) ? data.detail[0]?.msg : (data.detail || "Check-out failed");
         return showStatus(msg, false);
       }
-      const CHECKIN_GIF_URL = "/static/checkin.gif";
-    const CHECKOUT_GIF_URL = "/static/checkout.gif";
-
-    function playGymTransition(type = "checkin") {
-      const overlay = document.getElementById("gymTransitionOverlay");
-      const layer = document.getElementById("gymStickerLayer");
-      const gif = document.getElementById("gymTransitionGif");
-      const title = document.getElementById("gymTransitionTitle");
-      const sub = document.getElementById("gymTransitionSub");
-      if (!overlay || !layer || !gif || !title || !sub) return;
-
-      const isCheckIn = type === "checkin";
-      const stickers = isCheckIn
-        ? ["🏋️", "🔥", "💪", "⚡", "🥇", "🎯"]
-        : ["🧊", "💧", "✨", "👏", "🛌", "📉"];
-
-      gif.src = (isCheckIn ? CHECKIN_GIF_URL : CHECKOUT_GIF_URL) + `?t=${Date.now()}`;
-      title.textContent = isCheckIn ? "You’re Ready. Lock In." : "Session Complete. Recover Well.";
-      sub.textContent = isCheckIn ? "Checked In · Crowd Updated" : "Checked Out · Rest Up";
-      sub.className = isCheckIn
-        ? "text-xs uppercase tracking-widest text-emerald-400"
-        : "text-xs uppercase tracking-widest text-amber-300";
-
-      layer.innerHTML = "";
-      for (let i = 0; i < 14; i++) {
-        const el = document.createElement("span");
-        el.className = "gym-sticker";
-        el.textContent = stickers[i % stickers.length];
-        el.style.left = `${Math.random() * 90 + 5}%`;
-        el.style.top = `${Math.random() * 75 + 15}%`;
-        el.style.animationDelay = `${(i % 5) * 0.09}s`;
-        layer.appendChild(el);
-      }
-
-      overlay.classList.remove("hidden");
-      overlay.classList.add("flex");
-      requestAnimationFrame(() => overlay.classList.remove("opacity-0"));
-
-      setTimeout(() => {
-        overlay.classList.add("opacity-0");
-        setTimeout(() => {
-          overlay.classList.add("hidden");
-          overlay.classList.remove("flex");
-        }, 300);
-      }, 1700);
-    }
       showStatus(data.message || "Checked out!", true);
+      playGymTransition("checkout");
       await Promise.all([loadCrowd(), loadMe(), loadAttendance()]);
     }
+
     (function initSwipeControl() {
-  const track = document.getElementById("swipeTrack");
-  const thumb = document.getElementById("swipeThumb");
-  const label = document.getElementById("swipeLabel");
-  if (!track || !thumb || !label) return;
+      const track = document.getElementById("swipeTrack");
+      const thumb = document.getElementById("swipeThumb");
+      const label = document.getElementById("swipeLabel");
+      if (!track || !thumb || !label) return;
 
-  let dragging = false;
-  let busy = false;
-  let startX = 0;
-  let currentOffset = 0;
-  let mode = "checkin";
+      let dragging = false;
+      let busy = false;
+      let startX = 0;
+      let currentOffset = 0;
+      let mode = "checkin";
 
-  function setSwipeMode(nextMode) {
-    mode = nextMode;
-    if (mode === "checkout") {
-      thumb.textContent = "Check Out";
-      thumb.className = thumb.className.replace(
-        "bg-emerald-500 hover:bg-emerald-400",
-        "bg-amber-400 hover:bg-amber-300"
-      );
-      label.textContent = "Swipe right to Check Out →";
-    } else {
-      thumb.textContent = "Check In";
-      thumb.className = thumb.className.replace(
-        "bg-amber-400 hover:bg-amber-300",
-        "bg-emerald-500 hover:bg-emerald-400"
-      );
-      label.textContent = "Swipe right to Check In →";
-    }
-  }
-
-  function resetThumb() {
-    currentOffset = 0;
-    thumb.style.transition = "transform 180ms ease";
-    thumb.style.transform = "translateX(0px)";
-  }
-
-  thumb.addEventListener("pointerdown", (e) => {
-    if (busy) return;
-    dragging = true;
-    startX = e.clientX - currentOffset;
-    thumb.style.transition = "none";
-    thumb.setPointerCapture(e.pointerId);
-  });
-
-  thumb.addEventListener("pointermove", (e) => {
-    if (!dragging || busy) return;
-    const maxOffset = Math.max(0, track.clientWidth - thumb.clientWidth - 8);
-    currentOffset = Math.max(0, Math.min(e.clientX - startX, maxOffset));
-    thumb.style.transform = `translateX(${currentOffset}px)`;
-  });
-
-  async function finishSwipe() {
-    if (!dragging || busy) return;
-    dragging = false;
-    const maxOffset = Math.max(1, track.clientWidth - thumb.clientWidth - 8);
-    const reachedThreshold = currentOffset >= maxOffset * 0.75;
-
-    if (!reachedThreshold) {
-      resetThumb();
-      return;
-    }
-
-    busy = true;
-    thumb.disabled = true;
-    label.textContent = mode === "checkout" ? "Checking out..." : "Checking in...";
-    try {
-      if (mode === "checkout") {
-        await doCheckOut();
-        setSwipeMode("checkin");
-      } else {
-        await doCheckIn();
-        setSwipeMode("checkout");
+      function setSwipeMode(nextMode) {
+        mode = nextMode;
+        if (mode === "checkout") {
+          thumb.textContent = "Check Out";
+          thumb.className = thumb.className.replace(
+            "bg-emerald-500 hover:bg-emerald-400",
+            "bg-amber-400 hover:bg-amber-300"
+          );
+          label.textContent = "Swipe right to Check Out →";
+        } else {
+          thumb.textContent = "Check In";
+          thumb.className = thumb.className.replace(
+            "bg-amber-400 hover:bg-amber-300",
+            "bg-emerald-500 hover:bg-emerald-400"
+          );
+          label.textContent = "Swipe right to Check In →";
+        }
       }
-    } finally {
-      resetThumb();
-      busy = false;
-      thumb.disabled = false;
-    }
-  }
 
-  thumb.addEventListener("pointerup", finishSwipe);
-  thumb.addEventListener("pointercancel", finishSwipe);
-  window.fitDossierSetSwipeMode = setSwipeMode;
-})();
+      function resetThumb() {
+        currentOffset = 0;
+        thumb.style.transition = "transform 180ms ease";
+        thumb.style.transform = "translateX(0px)";
+      }
+
+      thumb.addEventListener("pointerdown", (e) => {
+        if (busy) return;
+        dragging = true;
+        startX = e.clientX - currentOffset;
+        thumb.style.transition = "none";
+        thumb.setPointerCapture(e.pointerId);
+      });
+
+      thumb.addEventListener("pointermove", (e) => {
+        if (!dragging || busy) return;
+        const maxOffset = Math.max(0, track.clientWidth - thumb.clientWidth - 8);
+        currentOffset = Math.max(0, Math.min(e.clientX - startX, maxOffset));
+        thumb.style.transform = `translateX(${currentOffset}px)`;
+      });
+
+      async function finishSwipe() {
+        if (!dragging || busy) return;
+        dragging = false;
+        const maxOffset = Math.max(1, track.clientWidth - thumb.clientWidth - 8);
+        const reachedThreshold = currentOffset >= maxOffset * 0.75;
+
+        if (!reachedThreshold) {
+          resetThumb();
+          return;
+        }
+
+        busy = true;
+        thumb.disabled = true;
+        label.textContent = mode === "checkout" ? "Checking out..." : "Checking in...";
+        try {
+          if (mode === "checkout") {
+            await doCheckOut();
+            setSwipeMode("checkin");
+          } else {
+            await doCheckIn();
+            setSwipeMode("checkout");
+          }
+        } finally {
+          resetThumb();
+          busy = false;
+          thumb.disabled = false;
+        }
+      }
+
+      thumb.addEventListener("pointerup", finishSwipe);
+      thumb.addEventListener("pointercancel", finishSwipe);
+      window.fitDossierSetSwipeMode = setSwipeMode;
+    })();
 
     loadCrowd();
     loadMe();
