@@ -116,6 +116,61 @@
           <span id="attendanceDetail" class="text-zinc-400 truncate max-w-[140px]">Tap a day</span>
         </div>
       </div>
+      <!-- Daily Protein Intake Calculator -->
+<div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+  <div class="flex items-center justify-between gap-2">
+    <div>
+      <div class="text-xs font-medium text-zinc-200">Daily Protein Calculator</div>
+      <div class="text-[11px] text-zinc-500">Estimate target grams/day by goal</div>
+    </div>
+    <div class="flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-800 p-0.5 text-[11px]">
+      <button type="button" id="unitKg" onclick="setProteinUnit('kg')" class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100">kg</button>
+      <button type="button" id="unitLbs" onclick="setProteinUnit('lbs')" class="px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200">lbs</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-2.5">
+    <div>
+      <label for="proteinWeight" class="block text-[11px] text-zinc-400 mb-1">Weight (<span id="proteinUnitLabel">kg</span>)</label>
+      <input
+        id="proteinWeight"
+        type="number"
+        min="25"
+        max="400"
+        step="0.5"
+        placeholder="e.g. 70"
+        oninput="calculateProtein()"
+        class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500/60"
+      />
+    </div>
+    <div>
+      <label for="proteinGoal" class="block text-[11px] text-zinc-400 mb-1">Goal</label>
+      <select
+        id="proteinGoal"
+        onchange="calculateProtein()"
+        class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500/60"
+      >
+        <option value="maintain">Maintain (1.6g/kg)</option>
+        <option value="cut">Fat Loss / Recomp (1.8g/kg)</option>
+        <option value="bulk" selected>Muscle Gain (2.0g/kg)</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="proteinResult" class="rounded-lg bg-zinc-900/90 border border-zinc-800/90 px-3.5 py-2.5 flex items-center justify-between gap-3">
+    <div>
+      <div id="proteinTarget" class="text-lg font-bold tabular-nums text-emerald-300">— g / day</div>
+      <div id="proteinSplit" class="text-[11px] text-zinc-400">Enter your weight to calculate</div>
+    </div>
+    <button
+      type="button"
+      onclick="calculateProtein(true)"
+      class="shrink-0 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1.5 text-[11px] font-medium text-zinc-100 transition"
+    >
+      Recalc
+    </button>
+  </div>
+</div>
 
       <!-- Swipe Check-In / Check-Out Track -->
       <div class="space-y-2">
@@ -519,6 +574,69 @@
 
     loadCrowd();
     loadMe();
+    let proteinUnit = "kg";
+
+function setProteinUnit(unit) {
+  const weightInput = document.getElementById("proteinWeight");
+  const currentVal = parseFloat(weightInput?.value);
+
+  if (unit !== proteinUnit && Number.isFinite(currentVal) && currentVal > 0) {
+    const converted = unit === "lbs" ? currentVal * 2.20462 : currentVal / 2.20462;
+    weightInput.value = converted.toFixed(1);
+  }
+
+  proteinUnit = unit;
+  document.getElementById("proteinUnitLabel").textContent = unit;
+  document.getElementById("unitKg").className =
+    unit === "kg" ? "px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100" : "px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200";
+  document.getElementById("unitLbs").className =
+    unit === "lbs" ? "px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100" : "px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200";
+
+  calculateProtein();
+}
+
+function calculateProtein(saveOnly = false) {
+  const rawWeight = parseFloat(document.getElementById("proteinWeight")?.value);
+  const goal = document.getElementById("proteinGoal")?.value || "bulk";
+  const targetEl = document.getElementById("proteinTarget");
+  const splitEl = document.getElementById("proteinSplit");
+
+  if (!Number.isFinite(rawWeight) || rawWeight <= 0) {
+    targetEl.textContent = "— g / day";
+    splitEl.textContent = "Enter your weight to calculate";
+    return;
+  }
+
+  const weightKg = proteinUnit === "lbs" ? rawWeight / 2.20462 : rawWeight;
+  const multipliers = { maintain: 1.6, cut: 1.8, bulk: 2.0 };
+  const mult = multipliers[goal] ?? 2.0;
+  const grams = Math.round(weightKg * mult);
+  const perMeal = Math.round(grams / 4);
+
+  targetEl.textContent = `${grams} g / day`;
+  splitEl.textContent = `~${perMeal}g across 4 meals (${Math.round(weightKg)} kg × ${mult}g)`;
+
+  try {
+    localStorage.setItem(
+      "fitdossier_protein_calc",
+      JSON.stringify({ weight: rawWeight, unit: proteinUnit, goal })
+    );
+  } catch {}
+
+  if (saveOnly) {
+    showStatus(`Protein target updated: ${grams}g/day`, true);
+  }
+}
+
+(function restoreProteinCalc() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("fitdossier_protein_calc") || "null");
+    if (!saved) return;
+    if (saved.goal) document.getElementById("proteinGoal").value = saved.goal;
+    if (saved.weight) document.getElementById("proteinWeight").value = saved.weight;
+    if (saved.unit) setProteinUnit(saved.unit);
+  } catch {}
+})();
   </script>
 </body>
 </html>
