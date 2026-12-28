@@ -18,9 +18,25 @@
     }
 
     .winter-card {
-      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), rgba(9, 9, 11, 0.94) 55%);
+      background:
+        radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.16), transparent 48%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.08), transparent 42%),
+        rgba(9, 9, 11, 0.94);
       border-color: rgba(125, 211, 252, 0.25);
-      box-shadow: 0 24px 60px -15px rgba(2, 132, 199, 0.18);
+      box-shadow: 0 24px 60px -15px rgba(2, 132, 199, 0.2);
+    }
+
+    .obsidian-card {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12), transparent 52%),
+        rgba(9, 9, 11, 0.96);
+      border-color: rgba(63, 63, 70, 0.85);
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    .bento-panel {
+      background: linear-gradient(180deg, rgba(24, 24, 27, 0.72), rgba(9, 9, 11, 0.88));
+      border-top-color: rgba(255, 255, 255, 0.09);
     }
 
     @keyframes snowFall {
@@ -55,49 +71,88 @@
 <body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4 lg:p-8 antialiased">
   <div id="winterSnowLayer" class="winter-snow-layer" aria-hidden="true"></div>
 
-  <main class="relative z-20 w-full max-w-md lg:max-w-5xl rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5 sm:p-6 lg:p-7 shadow-2xl space-y-5 winter-card">
+  <main id="mainDeck" class="relative z-20 w-full max-w-md lg:max-w-5xl rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5 sm:p-6 lg:p-7 shadow-2xl space-y-5 winter-card">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
       <!-- Left Rail (Desktop Sticky Command Deck) -->
       <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-6">
-        <!-- Header -->
-        <header class="flex items-center justify-between gap-3">
+        <!-- Decluttered Header -->
+        <header class="flex items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
           <div class="flex items-center gap-3 min-w-0">
-            <img src="/static/logo.png" alt="FitDossier" class="w-11 h-11 shrink-0 rounded-xl object-cover border border-sky-400/30" />
+            <img src="/static/logo.png" alt="FitDossier" class="w-11 h-11 shrink-0 rounded-xl object-cover border border-sky-400/30 ring-2 ring-sky-400/10" />
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <h1 class="text-lg font-semibold tracking-tight text-white truncate">FitDossier</h1>
-                <span class="hidden lg:inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-md bg-zinc-800/90 text-zinc-300 border border-zinc-700">
-                  Desktop Deck
-                </span>
-              </div>
-              <p class="text-xs text-zinc-400 truncate">Live Occupancy &amp; Smart Check-In</p>
+              <h1 class="text-lg font-semibold tracking-tight text-white truncate">FitDossier</h1>
+              <p class="text-xs text-zinc-400 truncate">
+                <span class="lg:hidden">Live Crowd &amp; Check-In</span>
+                <span class="hidden lg:inline">Command Deck · Live Floor</span>
+              </p>
             </div>
           </div>
+
           <div class="flex items-center gap-1.5 shrink-0">
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-400/30">
+            <button
+              type="button"
+              id="themeToggleBtn"
+              onclick="toggleDeckTheme()"
+              title="Switch theme"
+              class="text-[11px] px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-400/30 hover:bg-sky-500/20 transition"
+            >
               ❄️ Winter
-            </span>
+            </button>
             <span id="roleBadge" class="text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
               Member
             </span>
           </div>
         </header>
 
-        <!-- Live Occupancy Card -->
-        <section class="rounded-xl bg-zinc-950/80 border border-sky-400/15 p-5 text-center space-y-2">
-          <p class="text-[11px] uppercase tracking-[0.16em] text-zinc-400">Live Occupancy</p>
-          <div id="crowdCount" class="text-5xl font-bold tabular-nums tracking-tight text-white">0</div>
-          <div>
+        <!-- Live Occupancy Card with Radial Ring + Capacity Bar -->
+        <section class="bento-panel rounded-2xl border border-zinc-800/90 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] uppercase tracking-[0.16em] text-zinc-400">Live Occupancy</p>
             <span id="crowdLevel" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               Low Crowd
             </span>
           </div>
-          <p class="text-xs text-zinc-500 pt-1">Auto-expires forgotten check-outs after 90 min</p>
+
+          <div class="relative mx-auto w-36 h-36 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(63, 63, 70, 0.45)" stroke-width="9" />
+              <circle
+                id="crowdRingArc"
+                cx="60"
+                cy="60"
+                r="50"
+                fill="none"
+                stroke="#34d399"
+                stroke-width="9"
+                stroke-linecap="round"
+                stroke-dasharray="314.16"
+                stroke-dashoffset="314.16"
+                class="transition-all duration-500 ease-out"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <div id="crowdCount" class="text-4xl font-bold tabular-nums tracking-tight text-white leading-none">0</div>
+              <div id="crowdCapacityLabel" class="text-[11px] text-zinc-400 mt-1 tabular-nums">of 40 cap</div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-zinc-400">
+              <span id="crowdUtilizationText">0% floor utilization</span>
+              <span>90m auto-guard</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-zinc-900 border border-zinc-800 overflow-hidden">
+              <div
+                id="crowdCapacityBar"
+                class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-500 ease-out"
+              ></div>
+            </div>
+          </div>
         </section>
 
         <!-- Logged Out View -->
-        <section id="loggedOutView" class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-4">
+        <section id="loggedOutView" class="bento-panel rounded-xl border border-zinc-800 p-4 space-y-4">
           <div class="space-y-1.5 text-left">
             <div class="text-xs font-semibold uppercase tracking-wider text-sky-300">What is FitDossier?</div>
             <p class="text-sm text-zinc-200 leading-snug">
@@ -129,7 +184,7 @@
         </section>
 
         <!-- Action Deck (shown when signed in) -->
-        <section id="actionDeck" class="hidden rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-2.5">
+        <section id="actionDeck" class="hidden bento-panel rounded-xl border border-zinc-800 p-4 space-y-2.5">
           <div class="flex items-center justify-between text-xs">
             <span class="font-medium text-zinc-200">Quick Check-In</span>
             <span class="hidden lg:inline text-[11px] text-zinc-500">Keys: C / O</span>
@@ -138,14 +193,15 @@
             id="swipeTrack"
             class="relative h-12 rounded-xl bg-zinc-950 border border-zinc-700 overflow-hidden select-none touch-none flex items-center justify-center"
           >
-            <span id="swipeLabel" class="text-xs font-medium text-zinc-400 pointer-events-none">
+            <div id="swipeFill" class="absolute inset-y-0 left-0 w-0 bg-gradient-to-r from-emerald-500/25 to-sky-400/25 pointer-events-none"></div>
+            <span id="swipeLabel" class="relative z-10 text-xs font-medium text-zinc-400 pointer-events-none">
               Swipe right to Check In →
             </span>
             <button
               id="swipeThumb"
               type="button"
               aria-label="Swipe to check in or check out"
-              class="absolute left-1 top-1 bottom-1 w-24 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition-colors cursor-grab active:cursor-grabbing"
+              class="absolute left-1 top-1 bottom-1 z-20 w-24 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition-colors cursor-grab active:cursor-grabbing"
             >
               Check In
             </button>
@@ -164,7 +220,7 @@
       <!-- Right Rail (Member Profile, Attendance, Protein Calculator) -->
       <div id="loggedInView" class="hidden lg:col-span-7 space-y-4">
         <!-- Member Card -->
-        <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+        <div class="bento-panel rounded-xl border border-zinc-800 p-4 space-y-3">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <div id="memberAvatar" class="w-10 h-10 shrink-0 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-sm font-semibold text-zinc-200">
@@ -195,7 +251,7 @@
         </a>
 
         <!-- Attendance History Grid -->
-        <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+        <div class="bento-panel rounded-xl border border-zinc-800 p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-medium text-zinc-200">Attendance History</div>
@@ -219,7 +275,7 @@
         </div>
 
         <!-- Daily Protein Intake Calculator -->
-        <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+        <div class="bento-panel rounded-xl border border-zinc-800 p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-medium text-zinc-200">Daily Protein Calculator</div>
@@ -280,10 +336,66 @@
 
   <script>
     let currentPhone = "";
+    const GYM_CAPACITY = 40;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 50;
     const CHECKIN_GIF_URL = "/static/checkin.gif";
     const CHECKOUT_GIF_URL = "/static/checkout.gif";
     let gymTransitionTimer = null;
     let gymTransitionHideTimer = null;
+
+    function applyDeckTheme(theme) {
+      const main = document.getElementById("mainDeck");
+      const snow = document.getElementById("winterSnowLayer");
+      const btn = document.getElementById("themeToggleBtn");
+      const isWinter = theme !== "obsidian";
+
+      main?.classList.toggle("winter-card", isWinter);
+      main?.classList.toggle("obsidian-card", !isWinter);
+      snow?.classList.toggle("hidden", !isWinter);
+
+      if (btn) {
+        btn.textContent = isWinter ? "❄️ Winter" : "🌑 Obsidian";
+        btn.className = isWinter
+          ? "text-[11px] px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-400/30 hover:bg-sky-500/20 transition"
+          : "text-[11px] px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition";
+      }
+      try { localStorage.setItem("fitdossier_theme", isWinter ? "winter" : "obsidian"); } catch {}
+    }
+
+    function toggleDeckTheme() {
+      const current = localStorage.getItem("fitdossier_theme") || "winter";
+      applyDeckTheme(current === "winter" ? "obsidian" : "winter");
+    }
+
+    function updateOccupancyVisuals(count, level) {
+      const safeCount = Math.max(0, Number(count) || 0);
+      const pct = Math.min(100, Math.round((safeCount / GYM_CAPACITY) * 100));
+
+      const arc = document.getElementById("crowdRingArc");
+      const bar = document.getElementById("crowdCapacityBar");
+      const util = document.getElementById("crowdUtilizationText");
+      const capLabel = document.getElementById("crowdCapacityLabel");
+
+      if (arc) {
+        const offset = RING_CIRCUMFERENCE * (1 - pct / 100);
+        arc.style.strokeDashoffset = String(offset);
+        arc.setAttribute(
+          "stroke",
+          level.toLowerCase() === "high" ? "#fb7185" : level.toLowerCase() === "moderate" ? "#fbbf24" : "#34d399"
+        );
+      }
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.className =
+          level.toLowerCase() === "high"
+            ? "h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-400 transition-all duration-500 ease-out"
+            : level.toLowerCase() === "moderate"
+              ? "h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-400 transition-all duration-500 ease-out"
+              : "h-full rounded-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-500 ease-out";
+      }
+      if (util) util.textContent = `${pct}% floor utilization`;
+      if (capLabel) capLabel.textContent = `of ${GYM_CAPACITY} cap`;
+    }
 
     function playGymTransition(type = "checkin") {
       const overlay = document.getElementById("gymTransitionOverlay");
@@ -363,7 +475,8 @@
         const res = await fetch("/api/crowd/live");
         if (!res.ok) return;
         const data = await res.json();
-        document.getElementById("crowdCount").textContent = data.count ?? 0;
+        const count = data.count ?? 0;
+        document.getElementById("crowdCount").textContent = count;
 
         const level = data.level ?? "Low";
         const levelEl = document.getElementById("crowdLevel");
@@ -379,6 +492,7 @@
 
         levelEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${badgeStyle}`;
         levelEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>${level} Crowd`;
+        updateOccupancyVisuals(count, level);
 
         const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
         document.getElementById("syncText").textContent = `Updated ${time}`;
@@ -520,6 +634,7 @@
     (function initSwipeControl() {
       const track = document.getElementById("swipeTrack");
       const thumb = document.getElementById("swipeThumb");
+      const fill = document.getElementById("swipeFill");
       const label = document.getElementById("swipeLabel");
       if (!track || !thumb || !label) return;
 
@@ -542,6 +657,10 @@
         currentOffset = 0;
         thumb.style.transition = "transform 180ms ease";
         thumb.style.transform = "translateX(0px)";
+        if (fill) {
+          fill.style.transition = "width 180ms ease";
+          fill.style.width = "0px";
+        }
       }
 
       thumb.addEventListener("pointerdown", (e) => {
@@ -549,6 +668,7 @@
         dragging = true;
         startX = e.clientX - currentOffset;
         thumb.style.transition = "none";
+        if (fill) fill.style.transition = "none";
         thumb.setPointerCapture(e.pointerId);
       });
 
@@ -557,6 +677,7 @@
         const maxOffset = Math.max(0, track.clientWidth - thumb.clientWidth - 8);
         currentOffset = Math.max(0, Math.min(e.clientX - startX, maxOffset));
         thumb.style.transform = `translateX(${currentOffset}px)`;
+        if (fill) fill.style.width = `${currentOffset + thumb.clientWidth / 2}px`;
       });
 
       async function finishSwipe() {
@@ -650,6 +771,7 @@
       if (e.key.toLowerCase() === "o") doCheckOut();
     });
 
+    try { applyDeckTheme(localStorage.getItem("fitdossier_theme") || "winter"); } catch { applyDeckTheme("winter"); }
     loadCrowd();
     loadMe();
   </script>
