@@ -515,9 +515,10 @@
       document.getElementById("memberAvatar").textContent = name.charAt(0).toUpperCase();
       document.getElementById("memberEmail").textContent = me.email || "";
 
-      const count = Number(me.workouts_this_week ?? 0);
-      document.getElementById("memberStreak").textContent =
-        `🔥 ${Number.isFinite(count) ? count : 0} workouts this week`;
+      const streak = Number(me.current_streak ?? 0);
+const weekCount = Number(me.workouts_this_week ?? 0);
+document.getElementById("memberStreak").textContent =
+  `🔥 ${Number.isFinite(streak) ? streak : 0}-day streak · ${Number.isFinite(weekCount) ? weekCount : 0} this week`;
 
       const roleBadge = document.getElementById("roleBadge");
       if (me.role === "admin") {
