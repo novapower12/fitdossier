@@ -16,231 +16,253 @@
       font-size: 2rem;
       animation: stickerPop 1.4s ease-out forwards;
     }
+
+    .winter-card {
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), rgba(9, 9, 11, 0.94) 55%);
+      border-color: rgba(125, 211, 252, 0.25);
+      box-shadow: 0 24px 60px -15px rgba(2, 132, 199, 0.18);
+    }
+
+    @keyframes snowFall {
+      0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+      15% { opacity: 0.75; }
+      100% { transform: translate3d(24px, 105vh, 0) rotate(180deg); opacity: 0; }
+    }
+
+    .winter-snow-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(224, 242, 254, 0.75);
+      user-select: none;
+      animation: snowFall linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .winter-snow-layer {
+        display: none;
+      }
+    }
   </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4 antialiased">
-  <main class="w-full max-w-md rounded-2xl bg-zinc-900/90 border border-zinc-800 p-6 shadow-2xl space-y-5">
-    <!-- Header -->
-    <header class="flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <img src="/static/logo.png" alt="FitDossier" class="w-11 h-11 rounded-xl object-cover border border-zinc-700" />
-        <div>
-          <h1 class="text-lg font-semibold tracking-tight text-white">FitDossier</h1>
-          <p class="text-xs text-zinc-400">Live Occupancy &amp; Smart Check-In</p>
-        </div>
-      </div>
-      <span id="roleBadge" class="text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-        Member
-      </span>
-    </header>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4 lg:p-8 antialiased">
+  <div id="winterSnowLayer" class="winter-snow-layer" aria-hidden="true"></div>
 
-    <!-- Live Occupancy Card -->
-    <section class="rounded-xl bg-zinc-950/80 border border-zinc-800/90 p-5 text-center space-y-2">
-      <p class="text-[11px] uppercase tracking-[0.16em] text-zinc-400">Live Occupancy</p>
-      <div id="crowdCount" class="text-5xl font-bold tabular-nums tracking-tight text-white">0</div>
-      <div>
-        <span id="crowdLevel" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          Low Crowd
-        </span>
-      </div>
-      <p class="text-xs text-zinc-500 pt-1">Auto-expires forgotten check-outs after 90 min</p>
-    </section>
-
-    <!-- Logged Out View -->
-    <!-- Logged Out View -->
-<section id="loggedOutView" class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-4">
-  <div class="space-y-1.5 text-left">
-    <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400">What is FitDossier?</div>
-    <p class="text-sm text-zinc-200 leading-snug">
-      A smart gym companion for real-time floor occupancy, fast check-ins, and personal consistency tracking.
-    </p>
-  </div>
-
-  <ul class="space-y-2 text-xs text-zinc-300 border-t border-zinc-800/80 pt-3">
-    <li class="flex items-start gap-2">
-      <span class="text-emerald-400">•</span>
-      <span><strong class="text-white">Live Crowd &amp; Auto-Expiry:</strong> See current gym traffic at a glance; forgotten check-outs clear after 90 min.</span>
-    </li>
-    <li class="flex items-start gap-2">
-      <span class="text-emerald-400">•</span>
-      <span><strong class="text-white">Swipe Check-In + Transitions:</strong> Gesture slider with full-screen check-in/out animations and stickers.</span>
-    </li>
-    <li class="flex items-start gap-2">
-      <span class="text-emerald-400">•</span>
-      <span><strong class="text-white">Attendance &amp; Streaks:</strong> 14-day and 30-day calendar history plus weekly workout counts.</span>
-    </li>
-    <li class="flex items-start gap-2">
-      <span class="text-emerald-400">•</span>
-      <span><strong class="text-white">Daily Protein Calculator:</strong> Estimate targets in kg or lbs for maintenance, fat loss, or muscle gain.</span>
-    </li>
-  </ul>
-
-  <div class="space-y-2 pt-1">
-    <a href="/auth/google" class="inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 px-4 transition">
-      Continue with Google
-    </a>
-    <p class="text-[11px] text-zinc-500 text-center">
-      Live crowd above is public · Sign in to check in, view attendance, and save preferences.
-    </p>
-  </div>
-</section>
-
-
-    <!-- Logged In View -->
-    <section id="loggedInView" class="hidden space-y-4">
-      <!-- Member Card -->
-      <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
-        <div class="flex items-start justify-between gap-3">
+  <main class="relative z-20 w-full max-w-md lg:max-w-5xl rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5 sm:p-6 lg:p-7 shadow-2xl space-y-5 winter-card">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+      <!-- Left Rail (Desktop Sticky Command Deck) -->
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-6">
+        <!-- Header -->
+        <header class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <div id="memberAvatar" class="w-10 h-10 shrink-0 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-sm font-semibold text-zinc-200">
-              M
-            </div>
+            <img src="/static/logo.png" alt="FitDossier" class="w-11 h-11 shrink-0 rounded-xl object-cover border border-sky-400/30" />
             <div class="min-w-0">
-              <div id="memberName" class="font-medium text-zinc-100 truncate">Member</div>
-              <div id="memberEmail" class="text-xs text-zinc-500 truncate"></div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg font-semibold tracking-tight text-white truncate">FitDossier</h1>
+                <span class="hidden lg:inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-md bg-zinc-800/90 text-zinc-300 border border-zinc-700">
+                  Desktop Deck
+                </span>
+              </div>
+              <p class="text-xs text-zinc-400 truncate">Live Occupancy &amp; Smart Check-In</p>
             </div>
           </div>
-          <a href="/auth/logout" class="shrink-0 text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-4">
-            Sign out
-          </a>
-        </div>
-
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
-          <div id="memberStreak" class="text-xs text-amber-300/95 font-medium">
-            🔥 0 workouts this week
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-400/30">
+              ❄️ Winter
+            </span>
+            <span id="roleBadge" class="text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+              Member
+            </span>
           </div>
-          <span id="planBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
-            Plan pending
-          </span>
-        </div>
+        </header>
 
-        <div id="expiryBanner" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
-      </div>
-
-      <!-- Optional Admin Link (shown only when role === 'admin') -->
-      <a id="adminLink" href="/static/admin.html" class="hidden w-full text-center text-xs font-medium py-2 rounded-xl border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 text-zinc-200 transition">
-        Open Admin Console →
-      </a>
-
-      <!-- Attendance History Grid -->
-      <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <!-- Live Occupancy Card -->
+        <section class="rounded-xl bg-zinc-950/80 border border-sky-400/15 p-5 text-center space-y-2">
+          <p class="text-[11px] uppercase tracking-[0.16em] text-zinc-400">Live Occupancy</p>
+          <div id="crowdCount" class="text-5xl font-bold tabular-nums tracking-tight text-white">0</div>
           <div>
-            <div class="text-xs font-medium text-zinc-200">Attendance History</div>
-            <div id="attendanceSummary" class="text-[11px] text-zinc-500">Loading last 14 days…</div>
+            <span id="crowdLevel" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Low Crowd
+            </span>
           </div>
-          <div class="flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-800 p-0.5 text-[11px]">
-            <button type="button" id="range14" onclick="loadAttendance(14)" class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100">14d</button>
-            <button type="button" id="range30" onclick="loadAttendance(30)" class="px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200">30d</button>
+          <p class="text-xs text-zinc-500 pt-1">Auto-expires forgotten check-outs after 90 min</p>
+        </section>
+
+        <!-- Logged Out View -->
+        <section id="loggedOutView" class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-4">
+          <div class="space-y-1.5 text-left">
+            <div class="text-xs font-semibold uppercase tracking-wider text-sky-300">What is FitDossier?</div>
+            <p class="text-sm text-zinc-200 leading-snug">
+              A smart gym companion for real-time floor occupancy, fast check-ins, and personal consistency tracking.
+            </p>
           </div>
-        </div>
+          <ul class="space-y-2 text-xs text-zinc-300 border-t border-zinc-800/80 pt-3">
+            <li class="flex items-start gap-2">
+              <span class="text-sky-300">•</span>
+              <span><strong class="text-white">Live Crowd &amp; Auto-Expiry:</strong> Current floor traffic with 90-minute auto-expiry.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-sky-300">•</span>
+              <span><strong class="text-white">Swipe Check-In + Transitions:</strong> Gesture slider with full-screen overlays and stickers.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-sky-300">•</span>
+              <span><strong class="text-white">Attendance &amp; Protein Calc:</strong> 14d/30d history grids plus kg/lbs protein targets.</span>
+            </li>
+          </ul>
+          <div class="space-y-2 pt-1">
+            <a href="/auth/google" class="inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 px-4 transition">
+              Continue with Google
+            </a>
+            <p class="text-[11px] text-zinc-500 text-center">
+              Live crowd is public · Sign in to check in and view history.
+            </p>
+          </div>
+        </section>
 
-        <div id="attendanceGrid" class="grid grid-cols-7 gap-1.5"></div>
-
-        <div class="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
-          <span class="inline-flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/30 border border-emerald-500/60"></span> Present
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-sm bg-zinc-900 border border-zinc-800"></span> Absent
-          </span>
-          <span id="attendanceDetail" class="text-zinc-400 truncate max-w-[140px]">Tap a day</span>
-        </div>
-      </div>
-      <!-- Daily Protein Intake Calculator -->
-<div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
-  <div class="flex items-center justify-between gap-2">
-    <div>
-      <div class="text-xs font-medium text-zinc-200">Daily Protein Calculator</div>
-      <div class="text-[11px] text-zinc-500">Estimate target grams/day by goal</div>
-    </div>
-    <div class="flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-800 p-0.5 text-[11px]">
-      <button type="button" id="unitKg" onclick="setProteinUnit('kg')" class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100">kg</button>
-      <button type="button" id="unitLbs" onclick="setProteinUnit('lbs')" class="px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200">lbs</button>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-2 gap-2.5">
-    <div>
-      <label for="proteinWeight" class="block text-[11px] text-zinc-400 mb-1">Weight (<span id="proteinUnitLabel">kg</span>)</label>
-      <input
-        id="proteinWeight"
-        type="number"
-        min="25"
-        max="400"
-        step="0.5"
-        placeholder="e.g. 70"
-        oninput="calculateProtein()"
-        class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500/60"
-      />
-    </div>
-    <div>
-      <label for="proteinGoal" class="block text-[11px] text-zinc-400 mb-1">Goal</label>
-      <select
-        id="proteinGoal"
-        onchange="calculateProtein()"
-        class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500/60"
-      >
-        <option value="maintain">Maintain (1.6g/kg)</option>
-        <option value="cut">Fat Loss / Recomp (1.8g/kg)</option>
-        <option value="bulk" selected>Muscle Gain (2.0g/kg)</option>
-      </select>
-    </div>
-  </div>
-
-  <div id="proteinResult" class="rounded-lg bg-zinc-900/90 border border-zinc-800/90 px-3.5 py-2.5 flex items-center justify-between gap-3">
-    <div>
-      <div id="proteinTarget" class="text-lg font-bold tabular-nums text-emerald-300">— g / day</div>
-      <div id="proteinSplit" class="text-[11px] text-zinc-400">Enter your weight to calculate</div>
-    </div>
-    <button
-      type="button"
-      onclick="calculateProtein(true)"
-      class="shrink-0 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1.5 text-[11px] font-medium text-zinc-100 transition"
-    >
-      Recalc
-    </button>
-  </div>
-</div>
-
-      <!-- Swipe Check-In / Check-Out Track -->
-      <div class="space-y-2">
-        <div
-          id="swipeTrack"
-          class="relative h-12 rounded-xl bg-zinc-950 border border-zinc-700 overflow-hidden select-none touch-none flex items-center justify-center"
-        >
-          <span id="swipeLabel" class="text-xs font-medium text-zinc-400 pointer-events-none">
-            Swipe right to Check In →
-          </span>
-          <button
-            id="swipeThumb"
-            type="button"
-            aria-label="Swipe to check in or check out"
-            class="absolute left-1 top-1 bottom-1 w-24 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition-colors cursor-grab active:cursor-grabbing"
+        <!-- Action Deck (shown when signed in) -->
+        <section id="actionDeck" class="hidden rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-zinc-200">Quick Check-In</span>
+            <span class="hidden lg:inline text-[11px] text-zinc-500">Keys: C / O</span>
+          </div>
+          <div
+            id="swipeTrack"
+            class="relative h-12 rounded-xl bg-zinc-950 border border-zinc-700 overflow-hidden select-none touch-none flex items-center justify-center"
           >
-            Check In
-          </button>
+            <span id="swipeLabel" class="text-xs font-medium text-zinc-400 pointer-events-none">
+              Swipe right to Check In →
+            </span>
+            <button
+              id="swipeThumb"
+              type="button"
+              aria-label="Swipe to check in or check out"
+              class="absolute left-1 top-1 bottom-1 w-24 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition-colors cursor-grab active:cursor-grabbing"
+            >
+              Check In
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="checkInBtn" onclick="doCheckIn()" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2 px-3 text-xs transition">
+              Check In
+            </button>
+            <button id="checkOutBtn" onclick="doCheckOut()" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-medium py-2 px-3 text-xs border border-zinc-700 transition">
+              Check Out
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Rail (Member Profile, Attendance, Protein Calculator) -->
+      <div id="loggedInView" class="hidden lg:col-span-7 space-y-4">
+        <!-- Member Card -->
+        <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="memberAvatar" class="w-10 h-10 shrink-0 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-sm font-semibold text-zinc-200">
+                M
+              </div>
+              <div class="min-w-0">
+                <div id="memberName" class="font-medium text-zinc-100 truncate">Member</div>
+                <div id="memberEmail" class="text-xs text-zinc-500 truncate"></div>
+              </div>
+            </div>
+            <a href="/auth/logout" class="shrink-0 text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-4">
+              Sign out
+            </a>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+            <div id="memberStreak" class="text-xs text-amber-300/95 font-medium">
+              🔥 0 workouts this week
+            </div>
+            <span id="planBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
+              Plan pending
+            </span>
+          </div>
+          <div id="expiryBanner" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
         </div>
 
-        <!-- Accessible fallback buttons -->
-        <div class="grid grid-cols-2 gap-3">
-          <button id="checkInBtn" onclick="doCheckIn()" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2 px-3 text-xs transition">
-            Check In
-          </button>
-          <button id="checkOutBtn" onclick="doCheckOut()" class="rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-medium py-2 px-3 text-xs border border-zinc-700 transition">
-            Check Out
-          </button>
+        <a id="adminLink" href="/static/admin.html" class="hidden w-full text-center text-xs font-medium py-2 rounded-xl border border-zinc-700 bg-zinc-800/70 hover:bg-zinc-800 text-zinc-200 transition">
+          Open Admin Console →
+        </a>
+
+        <!-- Attendance History Grid -->
+        <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-zinc-200">Attendance History</div>
+              <div id="attendanceSummary" class="text-[11px] text-zinc-500">Loading last 14 days…</div>
+            </div>
+            <div class="flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-800 p-0.5 text-[11px]">
+              <button type="button" id="range14" onclick="loadAttendance(14)" class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100">14d</button>
+              <button type="button" id="range30" onclick="loadAttendance(30)" class="px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200">30d</button>
+            </div>
+          </div>
+          <div id="attendanceGrid" class="grid grid-cols-7 gap-1.5"></div>
+          <div class="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/30 border border-emerald-500/60"></span> Present
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-zinc-900 border border-zinc-800"></span> Absent
+            </span>
+            <span id="attendanceDetail" class="text-zinc-400 truncate max-w-[160px]">Tap a day</span>
+          </div>
+        </div>
+
+        <!-- Daily Protein Intake Calculator -->
+        <div class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-zinc-200">Daily Protein Calculator</div>
+              <div class="text-[11px] text-zinc-500">Estimate target grams/day by goal</div>
+            </div>
+            <div class="flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-800 p-0.5 text-[11px]">
+              <button type="button" id="unitKg" onclick="setProteinUnit('kg')" class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100">kg</button>
+              <button type="button" id="unitLbs" onclick="setProteinUnit('lbs')" class="px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200">lbs</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="proteinWeight" class="block text-[11px] text-zinc-400 mb-1">Weight (<span id="proteinUnitLabel">kg</span>)</label>
+              <input id="proteinWeight" type="number" min="25" max="400" step="0.5" placeholder="e.g. 70" oninput="calculateProtein()" class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400/60" />
+            </div>
+            <div>
+              <label for="proteinGoal" class="block text-[11px] text-zinc-400 mb-1">Goal</label>
+              <select id="proteinGoal" onchange="calculateProtein()" class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400/60">
+                <option value="maintain">Maintain (1.6g/kg)</option>
+                <option value="cut">Fat Loss / Recomp (1.8g/kg)</option>
+                <option value="bulk" selected>Muscle Gain (2.0g/kg)</option>
+              </select>
+            </div>
+          </div>
+          <div id="proteinResult" class="rounded-lg bg-zinc-900/90 border border-zinc-800/90 px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div>
+              <div id="proteinTarget" class="text-lg font-bold tabular-nums text-emerald-300">— g / day</div>
+              <div id="proteinSplit" class="text-[11px] text-zinc-400">Enter your weight to calculate</div>
+            </div>
+            <button type="button" onclick="calculateProtein(true)" class="shrink-0 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1.5 text-[11px] font-medium text-zinc-100 transition">
+              Recalc
+            </button>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
 
     <!-- Status Banner -->
     <div id="statusBox" aria-live="polite" class="hidden text-xs rounded-xl px-3.5 py-2.5 border border-zinc-800 bg-zinc-950 text-zinc-300"></div>
 
     <!-- Footer -->
-    <footer class="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
-      <span>FitDossier</span>
+    <footer class="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-zinc-800/70">
+      <span>FitDossier · Winter Release</span>
       <span id="syncText">Syncing live…</span>
     </footer>
   </main>
@@ -249,10 +271,10 @@
   <div id="gymTransitionOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/90 backdrop-blur-md transition-opacity duration-300 opacity-0 pointer-events-none">
     <div id="gymStickerLayer" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
     <div class="relative z-10 text-center space-y-3 px-6">
-      <img id="gymTransitionGif" src="" alt="Gym transition" class="mx-auto h-44 w-44 rounded-2xl object-cover border border-emerald-400/40 shadow-2xl hidden" />
-      <div id="gymTransitionBadge" class="mx-auto inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-4xl shadow-xl">🏋️</div>
+      <img id="gymTransitionGif" src="" alt="Gym transition" class="mx-auto h-44 w-44 rounded-2xl object-cover border border-sky-400/40 shadow-2xl hidden" />
+      <div id="gymTransitionBadge" class="mx-auto inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-sky-500/15 border border-sky-400/40 text-4xl shadow-xl">❄️</div>
       <div id="gymTransitionTitle" class="text-2xl font-bold tracking-tight text-white">You’re Ready. Lock In.</div>
-      <div id="gymTransitionSub" class="text-xs uppercase tracking-widest text-emerald-400">Checked In · FitDossier</div>
+      <div id="gymTransitionSub" class="text-xs uppercase tracking-widest text-sky-300">Checked In · Winter Deck</div>
     </div>
   </div>
 
@@ -260,7 +282,6 @@
     let currentPhone = "";
     const CHECKIN_GIF_URL = "/static/checkin.gif";
     const CHECKOUT_GIF_URL = "/static/checkout.gif";
-
     let gymTransitionTimer = null;
     let gymTransitionHideTimer = null;
 
@@ -275,34 +296,27 @@
 
       const isCheckIn = type === "checkin";
       const stickers = isCheckIn
-        ? ["🏋️", "🔥", "💪", "⚡", "🥇", "🎯"]
-        : ["🧊", "💧", "✨", "👏", "🛌", "📉"];
+        ? ["❄️", "🏋️", "🔥", "💪", "⚡", "🥇"]
+        : ["🧊", "❄️", "💧", "✨", "🛌", "📉"];
 
       clearTimeout(gymTransitionTimer);
       clearTimeout(gymTransitionHideTimer);
 
       if (badge) {
-        badge.textContent = isCheckIn ? "🏋️" : "🧊";
+        badge.textContent = isCheckIn ? "❄️" : "🧊";
         badge.classList.remove("hidden");
       }
-
       if (gif) {
         gif.classList.add("hidden");
-        gif.onload = () => {
-          gif.classList.remove("hidden");
-          if (badge) badge.classList.add("hidden");
-        };
-        gif.onerror = () => {
-          gif.classList.add("hidden");
-          if (badge) badge.classList.remove("hidden");
-        };
+        gif.onload = () => { gif.classList.remove("hidden"); badge?.classList.add("hidden"); };
+        gif.onerror = () => { gif.classList.add("hidden"); badge?.classList.remove("hidden"); };
         gif.src = `${isCheckIn ? CHECKIN_GIF_URL : CHECKOUT_GIF_URL}?t=${Date.now()}`;
       }
 
       title.textContent = isCheckIn ? "You’re Ready. Lock In." : "Session Complete. Recover Well.";
-      sub.textContent = isCheckIn ? "Checked In · Crowd Updated" : "Checked Out · Rest Up";
+      sub.textContent = isCheckIn ? "Checked In · Winter Deck" : "Checked Out · Rest Up";
       sub.className = isCheckIn
-        ? "text-xs uppercase tracking-widest text-emerald-400"
+        ? "text-xs uppercase tracking-widest text-sky-300"
         : "text-xs uppercase tracking-widest text-amber-300";
 
       layer.innerHTML = "";
@@ -338,6 +352,12 @@
         : "text-xs rounded-xl px-3.5 py-2.5 border border-rose-500/30 bg-rose-500/10 text-rose-200";
     }
 
+    function setAuthUi(loggedIn) {
+      document.getElementById("loggedOutView").classList.toggle("hidden", loggedIn);
+      document.getElementById("loggedInView").classList.toggle("hidden", !loggedIn);
+      document.getElementById("actionDeck").classList.toggle("hidden", !loggedIn);
+    }
+
     async function loadCrowd() {
       try {
         const res = await fetch("/api/crowd/live");
@@ -369,20 +389,11 @@
 
     async function loadMe() {
       const res = await fetch("/api/me");
-      if (res.status === 401) {
-        document.getElementById("loggedOutView").classList.remove("hidden");
-        document.getElementById("loggedInView").classList.add("hidden");
-        return;
-      }
+      if (res.status === 401) return setAuthUi(false);
       const me = await res.json();
-      if (!me.logged_in) {
-        document.getElementById("loggedOutView").classList.remove("hidden");
-        document.getElementById("loggedInView").classList.add("hidden");
-        return;
-      }
+      if (!me.logged_in) return setAuthUi(false);
 
-      document.getElementById("loggedOutView").classList.add("hidden");
-      document.getElementById("loggedInView").classList.remove("hidden");
+      setAuthUi(true);
       loadAttendance();
 
       const name = me.name || "Member";
@@ -437,7 +448,6 @@
     }
 
     let currentAttendanceDays = 14;
-
     async function loadAttendance(days = currentAttendanceDays) {
       currentAttendanceDays = days;
       document.getElementById("range14").className =
@@ -456,7 +466,6 @@
         }
         const data = await res.json();
         summary.textContent = `${data.present_days} present · ${data.absent_days} absent (last ${data.days}d)`;
-
         const todayKey = new Date().toISOString().slice(0, 10);
         grid.innerHTML = data.series.map((item) => {
           const dayNum = item.date.slice(-2);
@@ -464,21 +473,11 @@
           const style = item.present
             ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-200"
             : "bg-zinc-900 border-zinc-800 text-zinc-500";
-          const ring = isToday ? "ring-1 ring-amber-400/80" : "";
+          const ring = isToday ? "ring-1 ring-sky-400/80" : "";
           const timeLabel = item.first_check_in
             ? new Date(item.first_check_in + "Z").toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
             : "Absent";
-
-          return `
-            <button
-              type="button"
-              title="${item.date}: ${item.present ? `Present (${timeLabel})` : "Absent"}"
-              onclick="document.getElementById('attendanceDetail').textContent = '${item.date} · ${item.present ? `In ${timeLabel}` : "Absent"}'"
-              class="h-8 rounded-lg border text-[11px] font-medium tabular-nums flex items-center justify-center transition ${style} ${ring}"
-            >
-              ${Number(dayNum)}
-            </button>
-          `;
+          return `<button type="button" title="${item.date}: ${item.present ? `Present (${timeLabel})` : "Absent"}" onclick="document.getElementById('attendanceDetail').textContent = '${item.date} · ${item.present ? `In ${timeLabel}` : "Absent"}'" class="h-8 rounded-lg border text-[11px] font-medium tabular-nums flex items-center justify-center transition ${style} ${ring}">${Number(dayNum)}</button>`;
         }).join("");
       } catch {
         summary.textContent = "Attendance history unavailable";
@@ -524,27 +523,17 @@
       const label = document.getElementById("swipeLabel");
       if (!track || !thumb || !label) return;
 
-      let dragging = false;
-      let busy = false;
-      let startX = 0;
-      let currentOffset = 0;
-      let mode = "checkin";
+      let dragging = false, busy = false, startX = 0, currentOffset = 0, mode = "checkin";
 
       function setSwipeMode(nextMode) {
         mode = nextMode;
         if (mode === "checkout") {
           thumb.textContent = "Check Out";
-          thumb.className = thumb.className.replace(
-            "bg-emerald-500 hover:bg-emerald-400",
-            "bg-amber-400 hover:bg-amber-300"
-          );
+          thumb.className = thumb.className.replace("bg-emerald-500 hover:bg-emerald-400", "bg-amber-400 hover:bg-amber-300");
           label.textContent = "Swipe right to Check Out →";
         } else {
           thumb.textContent = "Check In";
-          thumb.className = thumb.className.replace(
-            "bg-amber-400 hover:bg-amber-300",
-            "bg-emerald-500 hover:bg-emerald-400"
-          );
+          thumb.className = thumb.className.replace("bg-amber-400 hover:bg-amber-300", "bg-emerald-500 hover:bg-emerald-400");
           label.textContent = "Swipe right to Check In →";
         }
       }
@@ -574,24 +563,14 @@
         if (!dragging || busy) return;
         dragging = false;
         const maxOffset = Math.max(1, track.clientWidth - thumb.clientWidth - 8);
-        const reachedThreshold = currentOffset >= maxOffset * 0.75;
-
-        if (!reachedThreshold) {
-          resetThumb();
-          return;
-        }
+        if (currentOffset < maxOffset * 0.75) return resetThumb();
 
         busy = true;
         thumb.disabled = true;
         label.textContent = mode === "checkout" ? "Checking out..." : "Checking in...";
         try {
-          if (mode === "checkout") {
-            await doCheckOut();
-            setSwipeMode("checkin");
-          } else {
-            await doCheckIn();
-            setSwipeMode("checkout");
-          }
+          if (mode === "checkout") { await doCheckOut(); setSwipeMode("checkin"); }
+          else { await doCheckIn(); setSwipeMode("checkout"); }
         } finally {
           resetThumb();
           busy = false;
@@ -604,71 +583,75 @@
       window.fitDossierSetSwipeMode = setSwipeMode;
     })();
 
+    let proteinUnit = "kg";
+    function setProteinUnit(unit) {
+      const weightInput = document.getElementById("proteinWeight");
+      const currentVal = parseFloat(weightInput?.value);
+      if (unit !== proteinUnit && Number.isFinite(currentVal) && currentVal > 0) {
+        weightInput.value = (unit === "lbs" ? currentVal * 2.20462 : currentVal / 2.20462).toFixed(1);
+      }
+      proteinUnit = unit;
+      document.getElementById("proteinUnitLabel").textContent = unit;
+      document.getElementById("unitKg").className = unit === "kg" ? "px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100" : "px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200";
+      document.getElementById("unitLbs").className = unit === "lbs" ? "px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100" : "px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200";
+      calculateProtein();
+    }
+
+    function calculateProtein(saveOnly = false) {
+      const rawWeight = parseFloat(document.getElementById("proteinWeight")?.value);
+      const goal = document.getElementById("proteinGoal")?.value || "bulk";
+      const targetEl = document.getElementById("proteinTarget");
+      const splitEl = document.getElementById("proteinSplit");
+      if (!Number.isFinite(rawWeight) || rawWeight <= 0) {
+        targetEl.textContent = "— g / day";
+        splitEl.textContent = "Enter your weight to calculate";
+        return;
+      }
+      const weightKg = proteinUnit === "lbs" ? rawWeight / 2.20462 : rawWeight;
+      const mult = ({ maintain: 1.6, cut: 1.8, bulk: 2.0 })[goal] ?? 2.0;
+      const grams = Math.round(weightKg * mult);
+      targetEl.textContent = `${grams} g / day`;
+      splitEl.textContent = `~${Math.round(grams / 4)}g across 4 meals (${Math.round(weightKg)} kg × ${mult}g)`;
+      try { localStorage.setItem("fitdossier_protein_calc", JSON.stringify({ weight: rawWeight, unit: proteinUnit, goal })); } catch {}
+      if (saveOnly) showStatus(`Protein target updated: ${grams}g/day`, true);
+    }
+
+    (function restoreProteinCalc() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("fitdossier_protein_calc") || "null");
+        if (!saved) return;
+        if (saved.goal) document.getElementById("proteinGoal").value = saved.goal;
+        if (saved.weight) document.getElementById("proteinWeight").value = saved.weight;
+        if (saved.unit) setProteinUnit(saved.unit);
+      } catch {}
+    })();
+
+    (function initWinterSnow() {
+      const layer = document.getElementById("winterSnowLayer");
+      if (!layer) return;
+      const count = window.innerWidth < 640 ? 14 : 24;
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement("span");
+        flake.className = "snowflake";
+        flake.textContent = i % 3 === 0 ? "❄" : "•";
+        flake.style.left = `${Math.random() * 100}%`;
+        flake.style.fontSize = `${Math.random() * 8 + 10}px`;
+        flake.style.animationDuration = `${Math.random() * 7 + 8}s`;
+        flake.style.animationDelay = `-${Math.random() * 10}s`;
+        layer.appendChild(flake);
+      }
+    })();
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (document.getElementById("loggedInView")?.classList.contains("hidden")) return;
+      if (e.key.toLowerCase() === "c") doCheckIn();
+      if (e.key.toLowerCase() === "o") doCheckOut();
+    });
+
     loadCrowd();
     loadMe();
-    let proteinUnit = "kg";
-
-function setProteinUnit(unit) {
-  const weightInput = document.getElementById("proteinWeight");
-  const currentVal = parseFloat(weightInput?.value);
-
-  if (unit !== proteinUnit && Number.isFinite(currentVal) && currentVal > 0) {
-    const converted = unit === "lbs" ? currentVal * 2.20462 : currentVal / 2.20462;
-    weightInput.value = converted.toFixed(1);
-  }
-
-  proteinUnit = unit;
-  document.getElementById("proteinUnitLabel").textContent = unit;
-  document.getElementById("unitKg").className =
-    unit === "kg" ? "px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100" : "px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200";
-  document.getElementById("unitLbs").className =
-    unit === "lbs" ? "px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-100" : "px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200";
-
-  calculateProtein();
-}
-
-function calculateProtein(saveOnly = false) {
-  const rawWeight = parseFloat(document.getElementById("proteinWeight")?.value);
-  const goal = document.getElementById("proteinGoal")?.value || "bulk";
-  const targetEl = document.getElementById("proteinTarget");
-  const splitEl = document.getElementById("proteinSplit");
-
-  if (!Number.isFinite(rawWeight) || rawWeight <= 0) {
-    targetEl.textContent = "— g / day";
-    splitEl.textContent = "Enter your weight to calculate";
-    return;
-  }
-
-  const weightKg = proteinUnit === "lbs" ? rawWeight / 2.20462 : rawWeight;
-  const multipliers = { maintain: 1.6, cut: 1.8, bulk: 2.0 };
-  const mult = multipliers[goal] ?? 2.0;
-  const grams = Math.round(weightKg * mult);
-  const perMeal = Math.round(grams / 4);
-
-  targetEl.textContent = `${grams} g / day`;
-  splitEl.textContent = `~${perMeal}g across 4 meals (${Math.round(weightKg)} kg × ${mult}g)`;
-
-  try {
-    localStorage.setItem(
-      "fitdossier_protein_calc",
-      JSON.stringify({ weight: rawWeight, unit: proteinUnit, goal })
-    );
-  } catch {}
-
-  if (saveOnly) {
-    showStatus(`Protein target updated: ${grams}g/day`, true);
-  }
-}
-
-(function restoreProteinCalc() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("fitdossier_protein_calc") || "null");
-    if (!saved) return;
-    if (saved.goal) document.getElementById("proteinGoal").value = saved.goal;
-    if (saved.weight) document.getElementById("proteinWeight").value = saved.weight;
-    if (saved.unit) setProteinUnit(saved.unit);
-  } catch {}
-})();
   </script>
 </body>
 </html>
