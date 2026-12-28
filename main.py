@@ -3,7 +3,7 @@ import os
 import re
 from urllib.parse import quote
 
-from fastapi.staticfiles import StaticFiles 
+from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
 from authlib.integrations.starlette_client import OAuth
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -13,6 +13,8 @@ from models import Attendance, Member
 import models, schemas
 from database import SessionLocal, engine, get_db
 from sqlalchemy import func, text
+
+AUTO_EXPIRY_MINUTES = 90
 
 # Create tables on startup
 models.Base.metadata.create_all(bind=engine)
@@ -50,6 +52,25 @@ def require_admin(request: Request, db: Session = Depends(get_db)):
     return user
 
 
+def _expire_stale_sessions(db: Session, member_id: int | None = None, now: datetime | None = None) -> int:
+    """Close abandoned open check-ins older than AUTO_EXPIRY_MINUTES without touching newer visits."""
+    ref_time = now or datetime.utcnow()
+    cutoff = ref_time - timedelta(minutes=AUTO_EXPIRY_MINUTES)
+    query = db.query(models.Attendance).filter(
+        models.Attendance.check_out_time.is_(None),
+        models.Attendance.check_in_time < cutoff,
+    )
+    if member_id is not None:
+        query = query.filter(models.Attendance.member_id == member_id)
+
+    stale_rows = query.all()
+    for row in stale_rows:
+        row.check_out_time = row.check_in_time + timedelta(minutes=AUTO_EXPIRY_MINUTES)
+    if stale_rows:
+        db.commit()
+    return len(stale_rows)
+
+
 # Google OAuth setup
 oauth = OAuth()
 oauth.register(
@@ -59,8 +80,6 @@ oauth.register(
     server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
     client_kwargs={"scope": "openid email profile"},
 )
-
-
 
 
 @app.get("/auth/login")
@@ -74,8 +93,6 @@ async def login(request: Request):
 @app.get("/auth/google")
 async def google_login_alias():
     return RedirectResponse(url="/auth/login", status_code=307)
-
-
 
 
 @app.get("/auth/callback")
@@ -145,7 +162,6 @@ def get_me(request: Request, db: Session = Depends(get_db)):
         .all()
     )
     workouts_this_week = len({row.check_in_time.date() for row in week_rows if row.check_in_time})
-    
 
     return {
         "logged_in": True,
@@ -157,6 +173,8 @@ def get_me(request: Request, db: Session = Depends(get_db)):
         "expiry_date": str(member.expiry_date) if member.expiry_date else None,
         "workouts_this_week": workouts_this_week,
     }
+
+
 @app.get("/api/me/attendance")
 def get_my_attendance(
     request: Request,
@@ -225,6 +243,7 @@ def get_my_attendance(
         "absent_days": days - present_days,
         "series": series,
     }
+
 
 @app.post("/api/me/phone")
 async def save_phone(request: Request, db: Session = Depends(get_db)):
@@ -433,6 +452,9 @@ def check_in(payload: schemas.CheckInRequest, request: Request, db: Session = De
     if not member:
         raise HTTPException(status_code=404, detail="Member not found. Register on /admin or try demo: 9876543210")
 
+    now = datetime.utcnow()
+    _expire_stale_sessions(db, member_id=member.id, now=now)
+
     already_inside = db.query(models.Attendance).filter(
         models.Attendance.member_id == member.id,
         models.Attendance.check_out_time.is_(None),
@@ -440,7 +462,7 @@ def check_in(payload: schemas.CheckInRequest, request: Request, db: Session = De
     if already_inside:
         return {"name": member.name, "status": "ok", "message": f"Already checked in, {member.name}!"}
 
-    db.add(models.Attendance(member_id=member.id, check_in_time=datetime.utcnow()))
+    db.add(models.Attendance(member_id=member.id, check_in_time=now))
     db.commit()
 
     if not member.expiry_date:
@@ -459,20 +481,26 @@ def check_out(payload: schemas.CheckInRequest, request: Request, db: Session = D
     member = _resolve_member(request, payload.phone, db)
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")
+
+    now = datetime.utcnow()
+    _expire_stale_sessions(db, member_id=member.id, now=now)
+
     open_session = db.query(models.Attendance).filter(
         models.Attendance.member_id == member.id,
         models.Attendance.check_out_time.is_(None),
     ).order_by(models.Attendance.check_in_time.desc()).first()
     if not open_session:
         raise HTTPException(status_code=400, detail="No active check-in found")
-    open_session.check_out_time = datetime.utcnow()
+    open_session.check_out_time = now
     db.commit()
     return {"message": f"Checked out. Great workout, {member.name}!"}
 
 
 @app.get("/api/crowd/live")
 def live_crowd(db: Session = Depends(get_db)):
-    cutoff = datetime.utcnow() - timedelta(minutes=90)
+    now = datetime.utcnow()
+    _expire_stale_sessions(db, now=now)
+    cutoff = now - timedelta(minutes=AUTO_EXPIRY_MINUTES)
     count = db.query(models.Attendance).filter(
         models.Attendance.check_out_time.is_(None),
         models.Attendance.check_in_time >= cutoff,
