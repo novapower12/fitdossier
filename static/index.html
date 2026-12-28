@@ -48,12 +48,44 @@
     </section>
 
     <!-- Logged Out View -->
-    <section id="loggedOutView" class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 text-center space-y-3">
-      <p class="text-sm text-zinc-300">Sign in with Google to check in and track your weekly workouts.</p>
-      <a href="/auth/google" class="inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 px-4 transition">
-        Continue with Google
-      </a>
-    </section>
+    <!-- Logged Out View -->
+<section id="loggedOutView" class="rounded-xl bg-zinc-950/60 border border-zinc-800 p-4 space-y-4">
+  <div class="space-y-1.5 text-left">
+    <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400">What is FitDossier?</div>
+    <p class="text-sm text-zinc-200 leading-snug">
+      A smart gym companion for real-time floor occupancy, fast check-ins, and personal consistency tracking.
+    </p>
+  </div>
+
+  <ul class="space-y-2 text-xs text-zinc-300 border-t border-zinc-800/80 pt-3">
+    <li class="flex items-start gap-2">
+      <span class="text-emerald-400">•</span>
+      <span><strong class="text-white">Live Crowd &amp; Auto-Expiry:</strong> See current gym traffic at a glance; forgotten check-outs clear after 90 min.</span>
+    </li>
+    <li class="flex items-start gap-2">
+      <span class="text-emerald-400">•</span>
+      <span><strong class="text-white">Swipe Check-In + Transitions:</strong> Gesture slider with full-screen check-in/out animations and stickers.</span>
+    </li>
+    <li class="flex items-start gap-2">
+      <span class="text-emerald-400">•</span>
+      <span><strong class="text-white">Attendance &amp; Streaks:</strong> 14-day and 30-day calendar history plus weekly workout counts.</span>
+    </li>
+    <li class="flex items-start gap-2">
+      <span class="text-emerald-400">•</span>
+      <span><strong class="text-white">Daily Protein Calculator:</strong> Estimate targets in kg or lbs for maintenance, fat loss, or muscle gain.</span>
+    </li>
+  </ul>
+
+  <div class="space-y-2 pt-1">
+    <a href="/auth/google" class="inline-flex w-full items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-2.5 px-4 transition">
+      Continue with Google
+    </a>
+    <p class="text-[11px] text-zinc-500 text-center">
+      Live crowd above is public · Sign in to check in, view attendance, and save preferences.
+    </p>
+  </div>
+</section>
+
 
     <!-- Logged In View -->
     <section id="loggedInView" class="hidden space-y-4">
