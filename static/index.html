@@ -19,19 +19,15 @@
 
     .winter-card {
       background:
-        radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.16), transparent 48%),
-        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.08), transparent 42%),
-        rgba(9, 9, 11, 0.94);
-      border-color: rgba(125, 211, 252, 0.25);
-      box-shadow: 0 24px 60px -15px rgba(2, 132, 199, 0.2);
+        radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.16), transparent 45%),
+        radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.08), transparent 40%),
+        rgba(9, 9, 11, 0.98);
     }
 
     .obsidian-card {
       background:
-        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12), transparent 52%),
-        rgba(9, 9, 11, 0.96);
-      border-color: rgba(63, 63, 70, 0.85);
-      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12), transparent 50%),
+        rgba(9, 9, 11, 0.99);
     }
 
     .bento-panel {
@@ -41,22 +37,23 @@
 
     @keyframes snowFall {
       0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
-      15% { opacity: 0.75; }
+      15% { opacity: 0.7; }
       100% { transform: translate3d(24px, 105vh, 0) rotate(180deg); opacity: 0; }
     }
 
+    /* Above <main> (z-10), below #gymTransitionOverlay (z-50), never blocks clicks */
     .winter-snow-layer {
       position: fixed;
       inset: 0;
       overflow: hidden;
       pointer-events: none;
-      z-index: 10;
+      z-index: 30;
     }
 
     .snowflake {
       position: absolute;
       top: -12px;
-      color: rgba(224, 242, 254, 0.75);
+      color: rgba(224, 242, 254, 0.78);
       user-select: none;
       animation: snowFall linear infinite;
     }
@@ -68,13 +65,13 @@
     }
   </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center p-4 lg:p-8 antialiased">
+<body class="bg-zinc-950 text-zinc-100 min-h-screen w-full antialiased overflow-x-hidden">
   <div id="winterSnowLayer" class="winter-snow-layer" aria-hidden="true"></div>
 
-  <main id="mainDeck" class="relative z-20 w-full max-w-md lg:max-w-5xl rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5 sm:p-6 lg:p-7 shadow-2xl space-y-5 winter-card">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+  <main id="mainDeck" class="relative z-10 w-full min-h-screen p-5 sm:p-6 lg:px-10 lg:py-8 flex flex-col justify-between gap-6 winter-card">
+    <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start flex-1">
       <!-- Left Rail (Desktop Sticky Command Deck) -->
-      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-6">
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-8">
         <!-- Decluttered Header -->
         <header class="flex items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
           <div class="flex items-center gap-3 min-w-0">
@@ -313,14 +310,16 @@
       </div>
     </div>
 
-    <!-- Status Banner -->
-    <div id="statusBox" aria-live="polite" class="hidden text-xs rounded-xl px-3.5 py-2.5 border border-zinc-800 bg-zinc-950 text-zinc-300"></div>
+    <div class="w-full max-w-7xl mx-auto space-y-3">
+      <!-- Status Banner -->
+      <div id="statusBox" aria-live="polite" class="hidden text-xs rounded-xl px-3.5 py-2.5 border border-zinc-800 bg-zinc-950 text-zinc-300"></div>
 
-    <!-- Footer -->
-    <footer class="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-zinc-800/70">
-      <span>FitDossier · Winter Release</span>
-      <span id="syncText">Syncing live…</span>
-    </footer>
+      <!-- Footer -->
+      <footer class="flex items-center justify-between text-[11px] text-zinc-500 pt-2 border-t border-zinc-800/70">
+        <span>FitDossier · Winter Release</span>
+        <span id="syncText">Syncing live…</span>
+      </footer>
+    </div>
   </main>
 
   <!-- Full-Screen Check-In / Check-Out Transition -->
@@ -750,7 +749,7 @@
     (function initWinterSnow() {
       const layer = document.getElementById("winterSnowLayer");
       if (!layer) return;
-      const count = window.innerWidth < 640 ? 14 : 24;
+      const count = window.innerWidth < 640 ? 16 : 30;
       for (let i = 0; i < count; i++) {
         const flake = document.createElement("span");
         flake.className = "snowflake";
