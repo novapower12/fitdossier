@@ -152,30 +152,41 @@ def get_me(request: Request, db: Session = Depends(get_db)):
         request.session.clear()
         return {"logged_in": False}
 
-    now_utc = datetime.utcnow()
-    today = now_utc.date()
+    ist_tz = timezone(timedelta(hours=5, minutes=30))
+    today = datetime.now(ist_tz).date()
 
     all_rows = (
         db.query(models.Attendance.check_in_time)
         .filter(models.Attendance.member_id == member.id)
         .all()
     )
-    workout_dates = {row.check_in_time.date() for row in all_rows if row.check_in_time}
+    workout_dates = {
+        (
+            row.check_in_time.replace(tzinfo=timezone.utc).astimezone(ist_tz).date()
+            if row.check_in_time.tzinfo is None
+            else row.check_in_time.astimezone(ist_tz).date()
+        )
+        for row in all_rows
+        if row.check_in_time
+    }
 
-    week_ago = today - timedelta(days=6)
-    workouts_this_week = sum(1 for d in workout_dates if d >= week_ago)
+    def prev_weekday(d: date) -> date:
+        prev_d = d - timedelta(days=1)
+        while prev_d.weekday() >= 5:  # 5 = Saturday, 6 = Sunday
+            prev_d -= timedelta(days=1)
+        return prev_d
 
-    if today in workout_dates:
-        check_date = today
-    elif (today - timedelta(days=1)) in workout_dates:
-        check_date = today - timedelta(days=1)
+    anchor = today if today.weekday() < 5 else prev_weekday(today + timedelta(days=1))
+    if anchor in workout_dates:
+        check_date = anchor
     else:
-        check_date = None
+        prior = prev_weekday(anchor)
+        check_date = prior if prior in workout_dates else None
 
     current_streak = 0
-    while check_date and check_date in workout_dates:
+    while check_date and check_date in workout_dates and current_streak < 365:
         current_streak += 1
-        check_date -= timedelta(days=1)
+        check_date = prev_weekday(check_date)
 
     return {
         "logged_in": True,
@@ -185,7 +196,6 @@ def get_me(request: Request, db: Session = Depends(get_db)):
         "phone": member.phone,
         "role": member.role or "member",
         "expiry_date": str(member.expiry_date) if member.expiry_date else None,
-        "workouts_this_week": workouts_this_week,
         "current_streak": current_streak,
     }
 
