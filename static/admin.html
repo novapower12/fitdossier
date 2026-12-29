@@ -271,77 +271,82 @@
     }
 
     async function loadAdminDashboard() {
-      try {
-        const candidates = [
-          "/api/admin/dashboard",
-          "/api/admin/summary",
-          "/api/admin/overview",
-        ];
+  try {
+    const [statsRes, expiringRes] = await Promise.all([
+      fetch("/api/stats"),
+      fetch("/api/members/expiring?days=3"),
+    ]);
 
-        let data = null;
-        for (const url of candidates) {
-          const res = await fetch(url);
-          if (res.ok) {
-            data = await res.json();
-            break;
-          }
-          if (res.status === 401 || res.status === 403) {
-            showAdminStatus("Admin session required. Sign in with an admin account first.", false);
-            return;
-          }
-        }
-
-        if (!data) {
-          throw new Error("No matching admin endpoint responded 200");
-        }
-
-        document.getElementById("kpiTotalMembers").textContent =
-          data.total_members ?? data.members_count ?? 0;
-        document.getElementById("kpiExpiring").textContent =
-          data.expiring_count ?? data.expiring?.length ?? data.expiring_members?.length ?? 0;
-        document.getElementById("kpiRevenue").textContent =
-          `₹${data.total_revenue ?? data.revenue ?? 0}`;
-
-        const hours = data.peak_hours || data.hourly_visits || {};
-        const labels = Object.keys(hours);
-        const values = Object.values(hours);
-        if (labels.length > 0) renderPeakChart(labels, values);
-
-        const tbody = document.getElementById("expiringTableBody");
-        const list = data.expiring || data.expiring_members || [];
-        if (list.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No members expiring in the next 3 days.</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = list.map((m) => {
-          const phone = String(m.phone || "").replace(/\D/g, "");
-          const waPhone = phone.length === 10 ? `91${phone}` : phone;
-          const msg = encodeURIComponent(
-            `Hi ${m.name || "Member"}, friendly reminder that your FitDossier gym membership expires on ${m.expiry_date}.`
-          );
-          const isExpired = m.status === "expired" || (m.days_left ?? 0) < 0;
-          const badge = isExpired
-            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Expired</span>`
-            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Expiring soon</span>`;
-          return `
-            <tr class="hover:bg-slate-50/80 transition">
-              <td class="py-3 pr-4 font-bold text-slate-900">${m.name || "Member"}</td>
-              <td class="py-3 pr-4 text-slate-600 tabular-nums">${m.phone || "—"}</td>
-              <td class="py-3 pr-4 text-slate-600 tabular-nums">${m.expiry_date || "—"}</td>
-              <td class="py-3 pr-4">${badge}</td>
-              <td class="py-3 text-right">
-                <a href="https://wa.me/${waPhone}?text=${msg}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-[11px] px-3 py-1.5 transition">
-                  WhatsApp Remind
-                </a>
-              </td>
-            </tr>
-          `;
-        }).join("");
-      } catch (err) {
-        showAdminStatus(`Could not load admin dashboard data (${err.message}). Check /docs for your exact admin route.`, false);
-      }
+    if (statsRes.status === 401 || statsRes.status === 403) {
+      showAdminStatus("Admin session required. Sign in with an admin account first.", false);
+      return;
     }
+
+    if (!statsRes.ok) {
+      throw new Error(`/api/stats returned ${statsRes.status}`);
+    }
+
+    const stats = await statsRes.json();
+
+    document.getElementById("kpiTotalMembers").textContent = stats.total_members ?? 0;
+    document.getElementById("kpiExpiring").textContent = stats.expiring_count ?? 0;
+    document.getElementById("kpiRevenue").textContent = `₹${stats.revenue ?? stats.total_revenue ?? 0}`;
+
+    const rawHours = stats.peak_hours ?? [];
+    let labels = [];
+    let values = [];
+    if (Array.isArray(rawHours)) {
+      labels = rawHours.map((row) => `${row.hour}:00`);
+      values = rawHours.map((row) => row.visits ?? 0);
+    } else if (rawHours && typeof rawHours === "object") {
+      labels = Object.keys(rawHours);
+      values = Object.values(rawHours);
+    }
+    if (labels.length > 0) renderPeakChart(labels, values);
+
+    const tbody = document.getElementById("expiringTableBody");
+    if (!expiringRes.ok) {
+      tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Could not load expiring members (${expiringRes.status}).</td></tr>`;
+      return;
+    }
+
+    const list = await expiringRes.json();
+    if (!Array.isArray(list) || list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No members expiring in the next 3 days.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map((m) => {
+      const phone = String(m.phone || "").replace(/\D/g, "");
+      const waPhone = phone.length === 10 ? `91${phone}` : phone;
+      const msg = encodeURIComponent(
+        `Hi ${m.name || "Member"}, your gym membership expires on ${m.expiry_date}. Please renew at reception to continue!`
+      );
+      const waUrl = m.whatsapp_url || `https://wa.me/${waPhone}?text=${msg}`;
+      const isExpired = (m.days_left ?? 0) < 0;
+      const badge = isExpired
+        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Expired</span>`
+        : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Expiring soon</span>`;
+      return `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 pr-4 font-bold text-slate-900">${m.name || "Member"}</td>
+          <td class="py-3 pr-4 text-slate-600 tabular-nums">${m.phone || "—"}</td>
+          <td class="py-3 pr-4 text-slate-600 tabular-nums">${m.expiry_date || "—"}</td>
+          <td class="py-3 pr-4">${badge}</td>
+          <td class="py-3 text-right">
+            <a href="${waUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-[11px] px-3 py-1.5 transition">
+              WhatsApp Remind
+            </a>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("adminStatus")?.classList.add("hidden");
+  } catch (err) {
+    showAdminStatus(`Could not load admin dashboard data (${err.message}).`, false);
+  }
+}
 
     async function submitNewMember(e) {
       e.preventDefault();
