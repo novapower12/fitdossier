@@ -32,7 +32,7 @@
     }
 
     .card-surface {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
     }
 
@@ -82,6 +82,7 @@
         <button type="button" onclick="openFeature('attendanceGrid', 'Attendance History')" class="hover:text-rose-600 transition">Attendance</button>
         <button type="button" onclick="openFeature('proteinWeight', 'Protein Calculator')" class="hover:text-rose-600 transition">Protein Calc</button>
         <a href="#whyFitDossier" class="hover:text-rose-600 transition">Why FitDossier</a>
+        <a href="#landingMotivation" class="hover:text-rose-600 transition">Motivation</a>
       </div>
 
       <div class="flex items-center gap-2.5">
@@ -114,7 +115,7 @@
         </h1>
 
         <p class="text-sm sm:text-base text-slate-600 max-w-md leading-relaxed">
-          Check real-time floor capacity before you head out, swipe in fast, protect your weekday streak, and calculate daily protein in seconds.
+          Check real-time floor capacity before you head out, swipe in fast, protect your weekday streak, set future goal reminders, and calculate daily protein.
         </p>
 
         <div class="flex flex-wrap items-center gap-3 pt-1">
@@ -275,43 +276,101 @@
         </article>
       </div>
     </section>
+
+    <!-- Real People Motivation Strip (Landing) -->
+    <section id="landingMotivation" class="w-full max-w-7xl mx-auto px-5 sm:px-8 pb-16 space-y-6">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#ff3259]">Community Energy</span>
+          <h2 class="text-xl sm:text-2xl font-black text-slate-900">Real lifters. Real momentum.</h2>
+        </div>
+        <button type="button" onclick="openFeature('goalsSection', 'Future Goals')" class="text-xs font-bold text-rose-600 hover:underline">
+          Set your goal reminder →
+        </button>
+      </div>
+      <div id="landingMotivationGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+    </section>
   </section>
 
-  <!-- Signed-In Command Deck -->
-  <main id="mainDeck" class="hidden relative z-10 w-full min-h-screen p-5 sm:p-6 lg:px-10 lg:py-8 flex flex-col justify-between gap-6 bright-surface">
-    <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start flex-1">
-      <!-- Left Rail -->
-      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-8">
-        <header class="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+  <!-- Signed-In Scrollable Command Deck -->
+  <main id="mainDeck" class="hidden relative z-10 w-full min-h-screen flex flex-col bright-surface">
+    <!-- Sticky Top Bar -->
+    <header class="sticky top-0 z-20 w-full border-b border-slate-200/90 bg-white/90 backdrop-blur-md">
+      <div class="w-full max-w-5xl mx-auto px-5 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="/static/logo.png" alt="FitDossier" class="w-10 h-10 shrink-0 rounded-xl object-cover border border-rose-200 shadow-sm" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">FitDossier</h1>
+              <span id="roleBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Member
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">Command Deck · Scrollable Member Page</p>
+          </div>
+        </div>
+
+        <nav class="hidden md:flex items-center gap-4 text-xs font-semibold text-slate-600">
+          <a href="#floorSection" class="hover:text-rose-600 transition">Floor &amp; Check-In</a>
+          <a href="#attendanceSection" class="hover:text-rose-600 transition">Attendance</a>
+          <a href="#proteinSection" class="hover:text-rose-600 transition">Protein</a>
+          <a href="#goalsSection" class="hover:text-rose-600 transition">Goals</a>
+          <a href="#motivationSection" class="hover:text-rose-600 transition">Motivation</a>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            id="themeToggleBtn"
+            onclick="toggleDeckTheme()"
+            title="Switch theme"
+            class="text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition"
+          >
+            ☀️ Bright
+          </button>
+          <a href="/auth/logout" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+            Sign out
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Single-Column Top-to-Bottom Flow -->
+    <div class="w-full max-w-5xl mx-auto px-5 sm:px-8 py-8 space-y-6 flex-1">
+      <!-- Member Profile Strip -->
+      <section class="card-surface rounded-2xl border border-slate-200 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <img src="/static/logo.png" alt="FitDossier" class="w-11 h-11 shrink-0 rounded-xl object-cover border border-rose-200 shadow-sm" />
+            <div id="memberAvatar" class="w-11 h-11 shrink-0 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-sm font-black text-[#ff3259]">
+              M
+            </div>
             <div class="min-w-0">
-              <h1 class="text-lg font-extrabold tracking-tight text-slate-900 truncate">FitDossier</h1>
-              <p class="text-xs text-slate-500 truncate">
-                <span class="lg:hidden">Live Crowd &amp; Check-In</span>
-                <span class="hidden lg:inline">Command Deck · Live Floor</span>
-              </p>
+              <div id="memberName" class="font-bold text-slate-900 truncate">Member</div>
+              <div id="memberEmail" class="text-xs text-slate-500 truncate"></div>
             </div>
           </div>
-
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              id="themeToggleBtn"
-              onclick="toggleDeckTheme()"
-              title="Switch theme"
-              class="text-xs font-semibold px-3 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition"
-            >
-              ☀️ Bright
-            </button>
-            <span id="roleBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Member
+          <div class="flex items-center gap-2 flex-wrap">
+            <div id="memberStreak" class="text-xs text-amber-600 font-bold bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+              🔥 0-day weekday streak
+            </div>
+            <span id="planBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              Plan pending
             </span>
+            <a id="adminLink" href="/static/admin.html" class="hidden text-xs font-semibold px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition">
+              Admin Console →
+            </a>
           </div>
-        </header>
+        </div>
+        <div id="expiryBanner" class="hidden text-xs font-medium rounded-lg px-3 py-2 border"></div>
+        <div id="goalReminderBanner" class="hidden text-xs font-semibold rounded-xl px-3.5 py-2.5 border bg-amber-50 border-amber-200 text-amber-900 flex items-center justify-between gap-3">
+          <span id="goalReminderText"></span>
+          <a href="#goalsSection" class="underline shrink-0">View goals</a>
+        </div>
+      </section>
 
-        <!-- Live Occupancy Card -->
-        <section class="card-surface rounded-2xl border border-slate-200 p-5 space-y-4">
+      <!-- 1. Live Occupancy + Quick Check-In -->
+      <section id="floorSection" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card-surface rounded-2xl border border-slate-200 p-5 space-y-4">
           <div class="flex items-center justify-between">
             <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Live Occupancy</p>
             <span id="crowdLevel" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -355,142 +414,170 @@
               ></div>
             </div>
           </div>
-        </section>
+        </div>
 
-        <!-- Action Deck -->
-        <section id="actionDeck" class="hidden card-surface rounded-2xl border border-slate-200 p-4 space-y-2.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-slate-800">Quick Check-In</span>
-            <span class="hidden lg:inline text-[11px] text-slate-400">Keys: C / O</span>
-          </div>
-          <div
-            id="swipeTrack"
-            class="relative h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden select-none touch-none flex items-center justify-center"
-          >
-            <div id="swipeFill" class="absolute inset-y-0 left-0 w-0 bg-gradient-to-r from-rose-500/20 to-amber-400/20 pointer-events-none"></div>
-            <span id="swipeLabel" class="relative z-10 text-xs font-semibold text-slate-500 pointer-events-none">
-              Swipe right to Check In →
-            </span>
-            <button
-              id="swipeThumb"
-              type="button"
-              aria-label="Swipe to check in or check out"
-              class="absolute left-1 top-1 bottom-1 z-20 w-24 rounded-lg bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-xs transition-colors cursor-grab active:cursor-grabbing shadow-sm"
+        <div id="actionDeck" class="card-surface rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-900 text-sm">Quick Check-In</span>
+              <span class="text-[11px] text-slate-400">Keys: C / O</span>
+            </div>
+            <p class="text-xs text-slate-500">
+              Swipe across or tap below to log your session. Sessions older than 90 minutes are auto-guarded.
+            </p>
+            <div
+              id="swipeTrack"
+              class="relative h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden select-none touch-none flex items-center justify-center"
             >
-              Check In
-            </button>
+              <div id="swipeFill" class="absolute inset-y-0 left-0 w-0 bg-gradient-to-r from-rose-500/20 to-amber-400/20 pointer-events-none"></div>
+              <span id="swipeLabel" class="relative z-10 text-xs font-semibold text-slate-500 pointer-events-none">
+                Swipe right to Check In →
+              </span>
+              <button
+                id="swipeThumb"
+                type="button"
+                aria-label="Swipe to check in or check out"
+                class="absolute left-1 top-1 bottom-1 z-20 w-24 rounded-lg bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-xs transition-colors cursor-grab active:cursor-grabbing shadow-sm"
+              >
+                Check In
+              </button>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <button id="checkInBtn" onclick="doCheckIn()" class="rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold py-2 px-3 text-xs transition shadow-sm">
+            <button id="checkInBtn" onclick="doCheckIn()" class="rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold py-2.5 px-3 text-xs transition shadow-sm">
               Check In
             </button>
-            <button id="checkOutBtn" onclick="doCheckOut()" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 px-3 text-xs transition">
+            <button id="checkOutBtn" onclick="doCheckOut()" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-3 text-xs transition">
               Check Out
             </button>
           </div>
-        </section>
-      </div>
-
-      <!-- Right Rail -->
-      <div id="loggedInView" class="hidden lg:col-span-7 space-y-4">
-        <div class="card-surface rounded-2xl border border-slate-200 p-4 space-y-3">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div id="memberAvatar" class="w-10 h-10 shrink-0 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-sm font-bold text-[#ff3259]">
-                M
-              </div>
-              <div class="min-w-0">
-                <div id="memberName" class="font-bold text-slate-900 truncate">Member</div>
-                <div id="memberEmail" class="text-xs text-slate-500 truncate"></div>
-              </div>
-            </div>
-            <a href="/auth/logout" class="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-900 underline underline-offset-4">
-              Sign out
-            </a>
-          </div>
-          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <div id="memberStreak" class="text-xs text-amber-600 font-bold">
-              🔥 0-day weekday streak
-            </div>
-            <span id="planBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-              Plan pending
-            </span>
-          </div>
-          <div id="expiryBanner" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
         </div>
+      </section>
 
-        <a id="adminLink" href="/static/admin.html" class="hidden w-full text-center text-xs font-semibold py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition shadow-sm">
-          Open Admin Console →
-        </a>
-
-        <div class="card-surface rounded-2xl border border-slate-200 p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-900">Attendance History</div>
-              <div id="attendanceSummary" class="text-[11px] text-slate-500">Loading last 14 days…</div>
-            </div>
-            <div class="flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[11px] font-semibold">
-              <button type="button" id="range14" onclick="loadAttendance(14)" class="px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm">14d</button>
-              <button type="button" id="range30" onclick="loadAttendance(30)" class="px-2 py-0.5 rounded-md text-slate-500 hover:text-slate-900">30d</button>
-            </div>
+      <!-- 2. Attendance History -->
+      <section id="attendanceSection" class="card-surface rounded-2xl border border-slate-200 p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Attendance History</h2>
+            <div id="attendanceSummary" class="text-xs text-slate-500">Loading last 14 days…</div>
           </div>
-          <div id="attendanceGrid" class="grid grid-cols-7 gap-1.5"></div>
-          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+          <div class="flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-xs font-semibold">
+            <button type="button" id="range14" onclick="loadAttendance(14)" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">14d</button>
+            <button type="button" id="range30" onclick="loadAttendance(30)" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900">30d</button>
+          </div>
+        </div>
+        <div id="attendanceGrid" class="grid grid-cols-7 gap-2"></div>
+        <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
+          <div class="flex items-center gap-4">
             <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-100 border border-emerald-400"></span> Present
+              <span class="w-3 h-3 rounded-sm bg-emerald-100 border border-emerald-400"></span> Present
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-sm bg-slate-100 border border-slate-300"></span> Absent
+              <span class="w-3 h-3 rounded-sm bg-slate-100 border border-slate-300"></span> Absent
             </span>
-            <span id="attendanceDetail" class="text-slate-600 font-medium truncate max-w-[160px]">Tap a day</span>
           </div>
+          <span id="attendanceDetail" class="text-slate-700 font-semibold">Tap a day</span>
+        </div>
+      </section>
+
+      <!-- 3. Daily Protein Calculator -->
+      <section id="proteinSection" class="card-surface rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Daily Protein Calculator</h2>
+            <div class="text-xs text-slate-500">Estimate target grams/day by goal</div>
+          </div>
+          <div class="flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-xs font-semibold">
+            <button type="button" id="unitKg" onclick="setProteinUnit('kg')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">kg</button>
+            <button type="button" id="unitLbs" onclick="setProteinUnit('lbs')" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900">lbs</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="proteinWeight" class="block text-xs font-medium text-slate-600 mb-1">Weight (<span id="proteinUnitLabel">kg</span>)</label>
+            <input id="proteinWeight" type="number" min="25" max="400" step="0.5" placeholder="e.g. 70" oninput="calculateProtein()" class="w-full rounded-xl bg-white border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#ff3259]" />
+          </div>
+          <div>
+            <label for="proteinGoal" class="block text-xs font-medium text-slate-600 mb-1">Goal</label>
+            <select id="proteinGoal" onchange="calculateProtein()" class="w-full rounded-xl bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#ff3259]">
+              <option value="maintain">Maintain (1.6g/kg)</option>
+              <option value="cut">Fat Loss / Recomp (1.8g/kg)</option>
+              <option value="bulk" selected>Muscle Gain (2.0g/kg)</option>
+            </select>
+          </div>
+        </div>
+        <div id="proteinResult" class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
+          <div>
+            <div id="proteinTarget" class="text-xl font-black tabular-nums text-[#ff3259]">— g / day</div>
+            <div id="proteinSplit" class="text-xs text-slate-500">Enter your weight to calculate</div>
+          </div>
+          <button type="button" onclick="calculateProtein(true)" class="shrink-0 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-800 transition">
+            Recalc
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. Future Goals & Reminders -->
+      <section id="goalsSection" class="card-surface rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Future Goals &amp; Reminders</h2>
+            <p class="text-xs text-slate-500">Update upcoming milestones, PRs, or check-in reminders (saved to your browser).</p>
+          </div>
+          <span id="goalsCounter" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200">
+            0 active
+          </span>
         </div>
 
-        <div class="card-surface rounded-2xl border border-slate-200 p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-900">Daily Protein Calculator</div>
-              <div class="text-[11px] text-slate-500">Estimate target grams/day by goal</div>
-            </div>
-            <div class="flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[11px] font-semibold">
-              <button type="button" id="unitKg" onclick="setProteinUnit('kg')" class="px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm">kg</button>
-              <button type="button" id="unitLbs" onclick="setProteinUnit('lbs')" class="px-2 py-0.5 rounded-md text-slate-500 hover:text-slate-900">lbs</button>
-            </div>
+        <form id="goalForm" onsubmit="addGoalReminder(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input
+            id="goalTitleInput"
+            type="text"
+            required
+            maxlength="120"
+            placeholder="e.g. Hit 100kg bench press or 20-day weekday streak"
+            class="sm:col-span-6 rounded-xl bg-white border border-slate-300 px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#ff3259]"
+          />
+          <input
+            id="goalDateInput"
+            type="date"
+            required
+            class="sm:col-span-3 rounded-xl bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#ff3259]"
+          />
+          <button
+            type="submit"
+            class="sm:col-span-3 rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-xs py-2 px-4 transition shadow-sm"
+          >
+            + Add Reminder
+          </button>
+        </form>
+
+        <div id="goalsList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- 5. Real People Workout Motivation -->
+      <section id="motivationSection" class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Workout Motivation</h2>
+            <p class="text-xs text-slate-500">Notes from people keeping their floor routine alive.</p>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="proteinWeight" class="block text-[11px] font-medium text-slate-600 mb-1">Weight (<span id="proteinUnitLabel">kg</span>)</label>
-              <input id="proteinWeight" type="number" min="25" max="400" step="0.5" placeholder="e.g. 70" oninput="calculateProtein()" class="w-full rounded-lg bg-white border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#ff3259]" />
-            </div>
-            <div>
-              <label for="proteinGoal" class="block text-[11px] font-medium text-slate-600 mb-1">Goal</label>
-              <select id="proteinGoal" onchange="calculateProtein()" class="w-full rounded-lg bg-white border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#ff3259]">
-                <option value="maintain">Maintain (1.6g/kg)</option>
-                <option value="cut">Fat Loss / Recomp (1.8g/kg)</option>
-                <option value="bulk" selected>Muscle Gain (2.0g/kg)</option>
-              </select>
-            </div>
-          </div>
-          <div id="proteinResult" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <div>
-              <div id="proteinTarget" class="text-lg font-black tabular-nums text-[#ff3259]">— g / day</div>
-              <div id="proteinSplit" class="text-[11px] text-slate-500">Enter your weight to calculate</div>
-            </div>
-            <button type="button" onclick="calculateProtein(true)" class="shrink-0 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 transition">
-              Recalc
-            </button>
-          </div>
+          <button type="button" onclick="shuffleMotivation()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+            Shuffle cards
+          </button>
         </div>
-      </div>
+        <div id="deckMotivationGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </section>
+
+      <div id="statusBox" aria-live="polite" class="hidden text-xs font-semibold rounded-xl px-3.5 py-2.5 border border-slate-200 bg-white text-slate-700"></div>
     </div>
 
-    <div class="w-full max-w-7xl mx-auto space-y-3">
-      <div id="statusBox" aria-live="polite" class="hidden text-xs font-medium rounded-xl px-3.5 py-2.5 border border-slate-200 bg-white text-slate-700"></div>
-      <footer class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-200">
+    <footer class="w-full border-t border-slate-200 bg-white/70">
+      <div class="w-full max-w-5xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between text-xs text-slate-500">
         <span>FitDossier · Bright Release</span>
         <span id="syncText">Syncing live…</span>
-      </footer>
-    </div>
+      </div>
+    </footer>
   </main>
 
   <!-- Google Sign-In Popup Modal -->
@@ -534,6 +621,7 @@
 
   <script>
     let currentPhone = "";
+    let currentUserKey = "guest";
     let isAuthenticated = false;
     let pendingFeatureTarget = null;
     const GYM_CAPACITY = 40;
@@ -542,6 +630,177 @@
     const CHECKOUT_GIF_URL = "/static/checkout.gif";
     let gymTransitionTimer = null;
     let gymTransitionHideTimer = null;
+
+    const MOTIVATION_CARDS = [
+      {
+        name: "Rohan Verma",
+        role: "Morning Strength · 18d streak",
+        quote: "Checking live crowd before leaving saved me 30 minutes of waiting. Consistency got way easier.",
+        photo: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        name: "Ananya Nair",
+        role: "Mobility & Conditioning",
+        quote: "Weekends used to kill my motivation. Knowing Sat/Sun rest days don't reset my streak keeps me coming back.",
+        photo: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        name: "Kabir Malhotra",
+        role: "Hypertrophy Block",
+        quote: "Pairing swipe check-ins with my daily protein target turned workouts into a simple 5-minute habit.",
+        photo: "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=800&q=80",
+      },
+    ];
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMotivationCards(targetIds = ["landingMotivationGrid", "deckMotivationGrid"]) {
+      const html = MOTIVATION_CARDS.map((item) => {
+        const initials = item.name.split(" ").map((p) => p[0]).join("").slice(0, 2);
+        return `
+          <article class="card-surface rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
+            <div class="relative h-44 bg-slate-900 overflow-hidden">
+              <img
+                src="${item.photo}"
+                alt="${escapeHtml(item.name)} training"
+                loading="lazy"
+                class="w-full h-full object-cover"
+                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+              />
+              <div class="hidden w-full h-full flex items-center justify-center bg-gradient-to-br from-rose-500 to-slate-900 text-white text-2xl font-black">
+                ${initials}
+              </div>
+              <span class="absolute bottom-2.5 left-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-950/75 text-white backdrop-blur-sm">
+                ${escapeHtml(item.role)}
+              </span>
+            </div>
+            <div class="p-4 space-y-2 flex-1 flex flex-col justify-between">
+              <p class="text-xs text-slate-700 leading-relaxed">“${escapeHtml(item.quote)}”</p>
+              <div class="text-xs font-bold text-slate-900 pt-1">${escapeHtml(item.name)}</div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      for (const id of targetIds) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      }
+    }
+
+    function shuffleMotivation() {
+      MOTIVATION_CARDS.unshift(MOTIVATION_CARDS.pop());
+      renderMotivationCards(["deckMotivationGrid"]);
+    }
+
+    function goalsStorageKey() {
+      return `fitdossier_goals_${currentUserKey}`;
+    }
+
+    function loadGoals() {
+      try {
+        return JSON.parse(localStorage.getItem(goalsStorageKey()) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveGoals(goals) {
+      try {
+        localStorage.setItem(goalsStorageKey(), JSON.stringify(goals));
+      } catch {}
+    }
+
+    function renderGoals() {
+      const list = document.getElementById("goalsList");
+      const counter = document.getElementById("goalsCounter");
+      const banner = document.getElementById("goalReminderBanner");
+      const bannerText = document.getElementById("goalReminderText");
+      if (!list) return;
+
+      const goals = loadGoals();
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const activeGoals = goals.filter((g) => !g.done);
+      const dueOrOverdue = activeGoals.filter((g) => g.targetDate && g.targetDate <= todayStr);
+
+      if (counter) counter.textContent = `${activeGoals.length} active`;
+      if (banner && bannerText) {
+        if (dueOrOverdue.length > 0) {
+          banner.classList.remove("hidden");
+          bannerText.textContent = `⏰ Goal reminder: ${dueOrOverdue.length} milestone(s) due today or overdue (${dueOrOverdue[0].title}).`;
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      if (goals.length === 0) {
+        list.innerHTML = `<div class="text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 p-4 text-center">No future goals set yet. Add a target date above to keep a reminder.</div>`;
+        return;
+      }
+
+      list.innerHTML = goals
+        .slice()
+        .sort((a, b) => Number(a.done) - Number(b.done) || String(a.targetDate).localeCompare(String(b.targetDate)))
+        .map((g) => {
+          const isDue = !g.done && g.targetDate && g.targetDate <= todayStr;
+          return `
+            <div class="flex items-center justify-between gap-3 rounded-xl border ${isDue ? "border-amber-300 bg-amber-50/70" : "border-slate-200 bg-white"} px-3.5 py-2.5">
+              <label class="flex items-center gap-3 min-w-0 cursor-pointer flex-1">
+                <input type="checkbox" ${g.done ? "checked" : ""} onchange="toggleGoal('${g.id}')" class="w-4 h-4 accent-[#ff3259] rounded" />
+                <div class="min-w-0">
+                  <div class="text-xs font-bold ${g.done ? "line-through text-slate-400" : "text-slate-900"} truncate">${escapeHtml(g.title)}</div>
+                  <div class="text-[11px] ${isDue ? "text-amber-700 font-semibold" : "text-slate-500"}">
+                    Target: ${escapeHtml(g.targetDate || "No date")}${isDue ? " · Reminder due" : ""}
+                  </div>
+                </div>
+              </label>
+              <button type="button" onclick="deleteGoal('${g.id}')" class="text-xs font-semibold text-slate-400 hover:text-rose-600 px-2 py-1">
+                Remove
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function addGoalReminder(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById("goalTitleInput");
+      const dateInput = document.getElementById("goalDateInput");
+      const title = titleInput?.value.trim();
+      const targetDate = dateInput?.value;
+      if (!title || !targetDate) return;
+
+      const goals = loadGoals();
+      goals.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        targetDate,
+        done: false,
+      });
+      saveGoals(goals);
+      titleInput.value = "";
+      renderGoals();
+      showStatus(`Goal reminder saved for ${targetDate}`, true);
+    }
+
+    function toggleGoal(id) {
+      const goals = loadGoals().map((g) => (g.id === id ? { ...g, done: !g.done } : g));
+      saveGoals(goals);
+      renderGoals();
+    }
+
+    function deleteGoal(id) {
+      const goals = loadGoals().filter((g) => g.id !== id);
+      saveGoals(goals);
+      renderGoals();
+    }
 
     function openAuthModal(featureLabel = "this feature") {
       const modal = document.getElementById("googleAuthModal");
@@ -707,8 +966,6 @@
       isAuthenticated = Boolean(loggedIn);
       document.getElementById("landingHero")?.classList.toggle("hidden", loggedIn);
       document.getElementById("mainDeck")?.classList.toggle("hidden", !loggedIn);
-      document.getElementById("loggedInView")?.classList.toggle("hidden", !loggedIn);
-      document.getElementById("actionDeck")?.classList.toggle("hidden", !loggedIn);
       if (loggedIn) closeAuthModal();
     }
 
@@ -755,6 +1012,8 @@
       if (!me.logged_in) return setAuthUi(false);
 
       setAuthUi(true);
+      currentUserKey = encodeURIComponent(me.email || me.id || "member");
+      renderGoals();
       if (pendingFeatureTarget) {
         const target = pendingFeatureTarget;
         pendingFeatureTarget = null;
@@ -775,11 +1034,11 @@
       const roleBadge = document.getElementById("roleBadge");
       if (me.role === "admin") {
         roleBadge.textContent = "Admin";
-        roleBadge.className = "text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
+        roleBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
         document.getElementById("adminLink").classList.remove("hidden");
       } else {
         roleBadge.textContent = "Member";
-        roleBadge.className = "text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+        roleBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
         document.getElementById("adminLink").classList.add("hidden");
       }
 
@@ -787,7 +1046,7 @@
       const banner = document.getElementById("expiryBanner");
       if (!me.expiry_date) {
         planBadge.textContent = "Plan pending";
-        planBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200";
+        planBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200";
         banner.className = "hidden";
       } else {
         const exp = new Date(me.expiry_date + "T00:00:00");
@@ -797,17 +1056,17 @@
 
         if (daysLeft < 0) {
           planBadge.textContent = "Expired";
-          planBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
+          planBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
           banner.className = "text-xs font-medium rounded-lg px-3 py-2 border bg-rose-50 border-rose-200 text-rose-800";
           banner.textContent = `Plan expired ${Math.abs(daysLeft)} day(s) ago (${me.expiry_date}).`;
         } else if (daysLeft <= 3) {
           planBadge.textContent = `${daysLeft}d left`;
-          planBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
+          planBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
           banner.className = "text-xs font-medium rounded-lg px-3 py-2 border bg-amber-50 border-amber-200 text-amber-800";
           banner.textContent = `Plan expires in ${daysLeft} day(s) (${me.expiry_date}).`;
         } else {
           planBadge.textContent = `Active · ${me.expiry_date}`;
-          planBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+          planBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
           banner.className = "hidden";
         }
       }
@@ -817,9 +1076,9 @@
     async function loadAttendance(days = currentAttendanceDays) {
       currentAttendanceDays = days;
       document.getElementById("range14").className =
-        days === 14 ? "px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm" : "px-2 py-0.5 rounded-md text-slate-500 hover:text-slate-900";
+        days === 14 ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
       document.getElementById("range30").className =
-        days === 30 ? "px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm" : "px-2 py-0.5 rounded-md text-slate-500 hover:text-slate-900";
+        days === 30 ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
 
       const grid = document.getElementById("attendanceGrid");
       const summary = document.getElementById("attendanceSummary");
@@ -843,7 +1102,7 @@
           const timeLabel = item.first_check_in
             ? new Date(item.first_check_in + "Z").toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
             : "Absent";
-          return `<button type="button" title="${item.date}: ${item.present ? `Present (${timeLabel})` : "Absent"}" onclick="document.getElementById('attendanceDetail').textContent = '${item.date} · ${item.present ? `In ${timeLabel}` : "Absent"}'" class="h-8 rounded-lg border text-[11px] font-bold tabular-nums flex items-center justify-center transition ${style} ${ring}">${Number(dayNum)}</button>`;
+          return `<button type="button" title="${item.date}: ${item.present ? `Present (${timeLabel})` : "Absent"}" onclick="document.getElementById('attendanceDetail').textContent = '${item.date} · ${item.present ? `In ${timeLabel}` : "Absent"}'" class="h-9 rounded-lg border text-xs font-bold tabular-nums flex items-center justify-center transition ${style} ${ring}">${Number(dayNum)}</button>`;
         }).join("");
       } catch {
         summary.textContent = "Attendance history unavailable";
@@ -965,8 +1224,8 @@
       }
       proteinUnit = unit;
       document.getElementById("proteinUnitLabel").textContent = unit;
-      document.getElementById("unitKg").className = unit === "kg" ? "px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm" : "px-2 py-0.5 rounded-md text-slate-500 hover:text-slate-900";
-      document.getElementById("unitLbs").className = unit === "lbs" ? "px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm" : "px-2 py-0.5 rounded-md text-slate-500 hover:text-slate-900";
+      document.getElementById("unitKg").className = unit === "kg" ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
+      document.getElementById("unitLbs").className = unit === "lbs" ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
       calculateProtein();
     }
 
@@ -1023,11 +1282,19 @@
       if (e.key === "Escape") closeAuthModal();
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-      if (document.getElementById("loggedInView")?.classList.contains("hidden")) return;
+      if (document.getElementById("mainDeck")?.classList.contains("hidden")) return;
       if (e.key.toLowerCase() === "c") doCheckIn();
       if (e.key.toLowerCase() === "o") doCheckOut();
     });
 
+    const defaultGoalDate = document.getElementById("goalDateInput");
+    if (defaultGoalDate) {
+      const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      defaultGoalDate.value = nextWeek;
+    }
+
+    renderMotivationCards();
+    renderGoals();
     try { applyDeckTheme(localStorage.getItem("fitdossier_theme") || "bright"); } catch { applyDeckTheme("bright"); }
     loadCrowd();
     loadMe();
