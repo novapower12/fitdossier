@@ -54,7 +54,7 @@
         </button>
         <button
           type="button"
-          onclick="loadAdminDashboard()"
+          onclick="refreshAdmin()"
           class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition shadow-sm"
         >
           Refresh
@@ -190,10 +190,47 @@
         </table>
       </div>
     </section>
+
+    <section class="card-surface rounded-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">All Members</h2>
+          <p class="text-xs text-slate-500">Full roster with search and quick +1 month renewal</p>
+        </div>
+        <input
+          id="memberSearchInput"
+          type="search"
+          oninput="filterMembersTable()"
+          placeholder="Search name, phone, email..."
+          class="w-full sm:w-64 rounded-xl bg-white border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#ff3259]"
+        />
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+              <th class="py-2.5 pr-4">Member</th>
+              <th class="py-2.5 pr-4">Email</th>
+              <th class="py-2.5 pr-4">Phone</th>
+              <th class="py-2.5 pr-4">Plan</th>
+              <th class="py-2.5 pr-4">Expiry</th>
+              <th class="py-2.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="allMembersTableBody" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="6" class="py-6 text-center text-slate-400">Loading members…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script>
     let peakChart = null;
+    let allMembersCache = [];
 
     function applyAdminTheme(theme) {
       const body = document.getElementById("adminBody");
@@ -271,82 +308,147 @@
     }
 
     async function loadAdminDashboard() {
-  try {
-    const [statsRes, expiringRes] = await Promise.all([
-      fetch("/api/stats"),
-      fetch("/api/members/expiring?days=3"),
-    ]);
+      try {
+        const [statsRes, expiringRes] = await Promise.all([
+          fetch("/api/stats"),
+          fetch("/api/members/expiring?days=3"),
+        ]);
 
-    if (statsRes.status === 401 || statsRes.status === 403) {
-      showAdminStatus("Admin session required. Sign in with an admin account first.", false);
-      return;
+        if (statsRes.status === 401 || statsRes.status === 403) {
+          showAdminStatus("Admin session required. Sign in with an admin account first.", false);
+          return;
+        }
+        if (!statsRes.ok) throw new Error(`/api/stats returned ${statsRes.status}`);
+
+        const stats = await statsRes.json();
+        document.getElementById("kpiTotalMembers").textContent = stats.total_members ?? 0;
+        document.getElementById("kpiExpiring").textContent = stats.expiring_count ?? 0;
+        document.getElementById("kpiRevenue").textContent = `₹${stats.revenue ?? stats.total_revenue ?? 0}`;
+
+        const rawHours = stats.peak_hours ?? [];
+        let labels = [];
+        let values = [];
+        if (Array.isArray(rawHours)) {
+          labels = rawHours.map((row) => `${row.hour}:00`);
+          values = rawHours.map((row) => row.visits ?? 0);
+        } else if (rawHours && typeof rawHours === "object") {
+          labels = Object.keys(rawHours);
+          values = Object.values(rawHours);
+        }
+        if (labels.length > 0) renderPeakChart(labels, values);
+
+        const tbody = document.getElementById("expiringTableBody");
+        if (!expiringRes.ok) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Could not load expiring members (${expiringRes.status}).</td></tr>`;
+          return;
+        }
+
+        const list = await expiringRes.json();
+        if (!Array.isArray(list) || list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No members expiring in the next 3 days.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map((m) => {
+          const phone = String(m.phone || "").replace(/\D/g, "");
+          const waPhone = phone.length === 10 ? `91${phone}` : phone;
+          const msg = encodeURIComponent(
+            `Hi ${m.name || "Member"}, your gym membership expires on ${m.expiry_date}. Please renew at reception to continue!`
+          );
+          const waUrl = m.whatsapp_url || `https://wa.me/${waPhone}?text=${msg}`;
+          const isExpired = (m.days_left ?? 0) < 0;
+          const badge = isExpired
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Expired</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Expiring soon</span>`;
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 pr-4 font-bold text-slate-900">${m.name || "Member"}</td>
+              <td class="py-3 pr-4 text-slate-600 tabular-nums">${m.phone || "—"}</td>
+              <td class="py-3 pr-4 text-slate-600 tabular-nums">${m.expiry_date || "—"}</td>
+              <td class="py-3 pr-4">${badge}</td>
+              <td class="py-3 text-right">
+                <a href="${waUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-[11px] px-3 py-1.5 transition">
+                  WhatsApp Remind
+                </a>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("adminStatus")?.classList.add("hidden");
+      } catch (err) {
+        showAdminStatus(`Could not load admin dashboard data (${err.message}).`, false);
+      }
     }
 
-    if (!statsRes.ok) {
-      throw new Error(`/api/stats returned ${statsRes.status}`);
+    async function loadAllMembers() {
+      const tbody = document.getElementById("allMembersTableBody");
+      if (!tbody) return;
+
+      const candidates = ["/api/members", "/api/admin/members"];
+      let members = null;
+
+      for (const url of candidates) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            members = Array.isArray(data) ? data : (data.members || data.items || []);
+            break;
+          }
+        } catch {}
+      }
+
+      if (!members) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Add a GET /api/members route in main.py to display the full roster.</td></tr>`;
+        return;
+      }
+
+      allMembersCache = members;
+      renderMembersTable(members);
     }
 
-    const stats = await statsRes.json();
-
-    document.getElementById("kpiTotalMembers").textContent = stats.total_members ?? 0;
-    document.getElementById("kpiExpiring").textContent = stats.expiring_count ?? 0;
-    document.getElementById("kpiRevenue").textContent = `₹${stats.revenue ?? stats.total_revenue ?? 0}`;
-
-    const rawHours = stats.peak_hours ?? [];
-    let labels = [];
-    let values = [];
-    if (Array.isArray(rawHours)) {
-      labels = rawHours.map((row) => `${row.hour}:00`);
-      values = rawHours.map((row) => row.visits ?? 0);
-    } else if (rawHours && typeof rawHours === "object") {
-      labels = Object.keys(rawHours);
-      values = Object.values(rawHours);
-    }
-    if (labels.length > 0) renderPeakChart(labels, values);
-
-    const tbody = document.getElementById("expiringTableBody");
-    if (!expiringRes.ok) {
-      tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Could not load expiring members (${expiringRes.status}).</td></tr>`;
-      return;
-    }
-
-    const list = await expiringRes.json();
-    if (!Array.isArray(list) || list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No members expiring in the next 3 days.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = list.map((m) => {
-      const phone = String(m.phone || "").replace(/\D/g, "");
-      const waPhone = phone.length === 10 ? `91${phone}` : phone;
-      const msg = encodeURIComponent(
-        `Hi ${m.name || "Member"}, your gym membership expires on ${m.expiry_date}. Please renew at reception to continue!`
+    function filterMembersTable() {
+      const q = (document.getElementById("memberSearchInput")?.value || "").trim().toLowerCase();
+      if (!q) return renderMembersTable(allMembersCache);
+      const filtered = allMembersCache.filter((m) =>
+        [m.name, m.email, m.phone, m.plan_name].some((v) => String(v || "").toLowerCase().includes(q))
       );
-      const waUrl = m.whatsapp_url || `https://wa.me/${waPhone}?text=${msg}`;
-      const isExpired = (m.days_left ?? 0) < 0;
-      const badge = isExpired
-        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Expired</span>`
-        : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Expiring soon</span>`;
-      return `
+      renderMembersTable(filtered);
+    }
+
+    function renderMembersTable(members) {
+      const tbody = document.getElementById("allMembersTableBody");
+      if (!tbody) return;
+      if (!members.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">No matching members.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = members.map((m) => `
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-3 pr-4 font-bold text-slate-900">${m.name || "Member"}</td>
+          <td class="py-3 pr-4 text-slate-500">${m.email || "—"}</td>
           <td class="py-3 pr-4 text-slate-600 tabular-nums">${m.phone || "—"}</td>
+          <td class="py-3 pr-4 text-slate-600">${m.plan_name || "Standard"}</td>
           <td class="py-3 pr-4 text-slate-600 tabular-nums">${m.expiry_date || "—"}</td>
-          <td class="py-3 pr-4">${badge}</td>
           <td class="py-3 text-right">
-            <a href="${waUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-[11px] px-3 py-1.5 transition">
-              WhatsApp Remind
-            </a>
+            ${m.id ? `<button type="button" onclick="renewMemberQuick(${m.id})" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[11px] px-2.5 py-1 transition">+1 Mo</button>` : "—"}
           </td>
         </tr>
-      `;
-    }).join("");
+      `).join("");
+    }
 
-    document.getElementById("adminStatus")?.classList.add("hidden");
-  } catch (err) {
-    showAdminStatus(`Could not load admin dashboard data (${err.message}).`, false);
-  }
-}
+    async function renewMemberQuick(memberId) {
+      const res = await fetch(`/api/members/${memberId}/renew`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ months: 1, amount: 1000 }),
+      });
+      if (!res.ok) return showAdminStatus("Could not renew member.", false);
+      showAdminStatus("Renewed membership by +1 month.", true);
+      await refreshAdmin();
+    }
 
     async function submitNewMember(e) {
       e.preventDefault();
@@ -364,20 +466,22 @@
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          return showAdminStatus(data.detail || "Failed to add member", false);
-        }
+        if (!res.ok) return showAdminStatus(data.detail || "Failed to add member", false);
         showAdminStatus(`Saved ${payload.name} (expires ${payload.expiry_date})`, true);
         e.target.reset();
         document.getElementById("mFees").value = "1000";
-        loadAdminDashboard();
+        await refreshAdmin();
       } catch {
         showAdminStatus("Network error while adding member.", false);
       }
     }
 
+    async function refreshAdmin() {
+      await Promise.all([loadAdminDashboard(), loadAllMembers()]);
+    }
+
     try { applyAdminTheme(localStorage.getItem("fitdossier_theme") || "bright"); } catch { applyAdminTheme("bright"); }
-    loadAdminDashboard();
+    refreshAdmin();
   </script>
 </body>
 </html>
