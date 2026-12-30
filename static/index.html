@@ -425,6 +425,50 @@
             <p class="text-xs text-slate-500">
               Swipe across or tap below to log your session. Sessions older than 90 minutes are auto-guarded.
             </p>
+            <!-- Workout Focus Tags -->
+<div class="space-y-1.5">
+  <div class="flex items-center justify-between">
+    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Session Focus</span>
+    <span id="recentFocusBadge" class="text-[11px] text-slate-400"></span>
+  </div>
+  <div id="focusChips" class="flex flex-wrap gap-1.5" role="group" aria-label="Workout focus tags">
+    <button type="button" data-focus="Strength" onclick="selectWorkoutFocus('Strength')"
+      class="focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-[#ff3259] text-white border-[#ff3259]">
+      Strength
+    </button>
+    <button type="button" data-focus="Cardio" onclick="selectWorkoutFocus('Cardio')"
+      class="focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-rose-300">
+      Cardio
+    </button>
+    <button type="button" data-focus="Mobility" onclick="selectWorkoutFocus('Mobility')"
+      class="focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-rose-300">
+      Mobility
+    </button>
+    <button type="button" data-focus="Quick Session" onclick="selectWorkoutFocus('Quick Session')"
+      class="focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-rose-300">
+      Quick Session
+    </button>
+  </div>
+</div>
+
+<!-- Live Session Timer & 90m Auto-Guard Banner -->
+<div id="sessionTimerBox" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 flex items-center justify-between gap-3">
+  <div class="min-w-0">
+    <div class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span class="text-xs font-bold text-emerald-900">Active Session</span>
+      <span id="activeSessionFocus" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-700 border border-emerald-200">
+        Strength
+      </span>
+    </div>
+    <p id="sessionGuardNote" class="text-[11px] text-emerald-800 mt-0.5">
+      90m auto-guard: 90m remaining
+    </p>
+  </div>
+  <div id="sessionElapsed" class="text-lg font-black tabular-nums text-emerald-900 shrink-0">
+    00:00
+  </div>
+</div>
             <div
               id="swipeTrack"
               class="relative h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden select-none touch-none flex items-center justify-center"
@@ -1013,6 +1057,10 @@
 
       setAuthUi(true);
       currentUserKey = encodeURIComponent(me.email || me.id || "member");
+      window.currentUserEmail = me.email || "";
+window.currentPhone = me.phone || "";
+syncSessionTimerFromServer(me);
+renderRecentFocusBadge();
       renderGoals();
       if (pendingFeatureTarget) {
         const target = pendingFeatureTarget;
@@ -1109,22 +1157,170 @@
         grid.innerHTML = "";
       }
     }
+    const AUTO_GUARD_MINUTES = 90;
+const AUTO_GUARD_WARN_MINUTES = 75;
+let selectedFocus = "Strength";
+let sessionTimerInterval = null;
 
-    async function doCheckIn() {
-      const res = await fetch("/api/checkin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: currentPhone }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg = Array.isArray(data.detail) ? data.detail[0]?.msg : (data.detail || "Check-in failed");
-        return showStatus(msg, false);
-      }
-      showStatus(data.note || data.message || "Checked in!", data.status !== "expired");
-      playGymTransition("checkin");
-      await Promise.all([loadCrowd(), loadMe(), loadAttendance()]);
+function getSessionStorageKey() {
+  const userKey =
+    window.currentUserEmail ||
+    window.currentPhone ||
+    document.getElementById("userEmail")?.textContent?.trim() ||
+    "guest";
+  return `fitdossier_session_${userKey}`;
+}
+
+function getFocusHistoryKey() {
+  const userKey =
+    window.currentUserEmail ||
+    window.currentPhone ||
+    document.getElementById("userEmail")?.textContent?.trim() ||
+    "guest";
+  return `fitdossier_focus_history_${userKey}`;
+}
+
+function selectWorkoutFocus(focus) {
+  selectedFocus = focus || "Strength";
+  document.querySelectorAll("#focusChips .focus-chip").forEach((btn) => {
+    const active = btn.dataset.focus === selectedFocus;
+    btn.className = active
+      ? "focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-[#ff3259] text-white border-[#ff3259]"
+      : "focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-rose-300";
+  });
+}
+
+function readActiveSession() {
+  try {
+    return JSON.parse(localStorage.getItem(getSessionStorageKey()) || "null");
+  } catch {
+    return null;
+  }
+}
+
+function writeActiveSession(session) {
+  try {
+    if (!session) localStorage.removeItem(getSessionStorageKey());
+    else localStorage.setItem(getSessionStorageKey(), JSON.stringify(session));
+  } catch {}
+}
+
+function recordFocusHistory(focus) {
+  try {
+    const list = JSON.parse(localStorage.getItem(getFocusHistoryKey()) || "[]");
+    list.unshift({ focus, at: new Date().toISOString() });
+    localStorage.setItem(getFocusHistoryKey(), JSON.stringify(list.slice(0, 5)));
+    renderRecentFocusBadge();
+  } catch {}
+}
+
+function renderRecentFocusBadge() {
+  const el = document.getElementById("recentFocusBadge");
+  if (!el) return;
+  try {
+    const list = JSON.parse(localStorage.getItem(getFocusHistoryKey()) || "[]");
+    if (!list.length) {
+      el.textContent = "";
+      return;
     }
+    const tags = [...new Set(list.slice(0, 3).map((x) => x.focus))];
+    el.textContent = `Recent: ${tags.join(" · ")}`;
+  } catch {}
+}
+
+function formatDuration(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) {
+    return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function tickSessionTimer() {
+  const box = document.getElementById("sessionTimerBox");
+  const elapsedEl = document.getElementById("sessionElapsed");
+  const guardEl = document.getElementById("sessionGuardNote");
+  const focusEl = document.getElementById("activeSessionFocus");
+  const session = readActiveSession();
+
+  if (!box || !session?.startedAt) {
+    box?.classList.add("hidden");
+    return;
+  }
+
+  const elapsedSec = (Date.now() - Number(session.startedAt)) / 1000;
+  const elapsedMin = elapsedSec / 60;
+  const remainingMin = Math.max(0, Math.ceil(AUTO_GUARD_MINUTES - elapsedMin));
+
+  box.classList.remove("hidden");
+  if (focusEl) focusEl.textContent = session.focus || "Strength";
+  if (elapsedEl) elapsedEl.textContent = formatDuration(elapsedSec);
+
+  if (elapsedMin >= AUTO_GUARD_MINUTES) {
+    box.className = "rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 flex items-center justify-between gap-3";
+    if (guardEl) guardEl.textContent = "90m auto-guard reached — session may have auto-expired.";
+  } else if (elapsedMin >= AUTO_GUARD_WARN_MINUTES) {
+    box.className = "rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 flex items-center justify-between gap-3";
+    if (guardEl) guardEl.textContent = `Heads up: ${remainingMin}m left before 90m auto-checkout.`;
+  } else {
+    box.className = "rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 flex items-center justify-between gap-3";
+    if (guardEl) guardEl.textContent = `90m auto-guard: ${remainingMin}m remaining`;
+  }
+}
+
+function startLocalSessionTimer(focus = selectedFocus) {
+  writeActiveSession({ startedAt: Date.now(), focus });
+  recordFocusHistory(focus);
+  tickSessionTimer();
+}
+
+function stopLocalSessionTimer() {
+  writeActiveSession(null);
+  tickSessionTimer();
+}
+
+function syncSessionTimerFromServer(me) {
+  const checkedIn = Boolean(me?.checked_in ?? me?.is_checked_in ?? me?.active_checkin);
+  const existing = readActiveSession();
+
+  if (!checkedIn) {
+    stopLocalSessionTimer();
+    return;
+  }
+
+  const serverStart = me?.check_in_time ? Date.parse(me.check_in_time) : NaN;
+  if (!existing?.startedAt) {
+    writeActiveSession({
+      startedAt: Number.isFinite(serverStart) ? serverStart : Date.now(),
+      focus: me?.focus || selectedFocus,
+    });
+  }
+  tickSessionTimer();
+}
+
+if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+sessionTimerInterval = setInterval(tickSessionTimer, 1000); 
+    
+    async function doCheckIn() {
+  const res = await fetch("/api/checkin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone: currentPhone, focus: selectedFocus }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = Array.isArray(data.detail) ? data.detail[0]?.msg : (data.detail || "Check-in failed");
+    return showStatus(msg, false);
+  }
+  showStatus(data.note || data.message || "Checked in!", data.status !== "expired");
+  startLocalSessionTimer(selectedFocus);
+  window.fitDossierSetSwipeMode?.("checkout");
+  playGymTransition("checkin");
+  await Promise.all([loadCrowd(), loadMe(), loadAttendance()]);
+}
 
     async function doCheckOut() {
       const res = await fetch("/api/checkout", {
@@ -1138,6 +1334,8 @@
         return showStatus(msg, false);
       }
       showStatus(data.message || "Checked out!", true);
+      stopLocalSessionTimer();
+  window.fitDossierSetSwipeMode?.("checkin");
       playGymTransition("checkout");
       await Promise.all([loadCrowd(), loadMe(), loadAttendance()]);
     }
