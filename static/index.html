@@ -17,6 +17,72 @@
       animation: stickerPop 1.4s ease-out forwards;
     }
 
+    @keyframes chipMagnifyPop {
+      0% { transform: scale(0.92); }
+      55% { transform: scale(1.14); }
+      100% { transform: scale(1.05); }
+    }
+
+    @keyframes barTapPulse {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes tactileRipple {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.45; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+    }
+
+    .focus-chip {
+      position: relative;
+      overflow: hidden;
+      transform-origin: center;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, background-color 180ms ease, border-color 180ms ease;
+      will-change: transform;
+    }
+    .focus-chip:hover {
+      transform: translateY(-1px) scale(1.04);
+    }
+    .focus-chip:active,
+    .focus-chip.is-pressing {
+      transform: scale(0.93);
+    }
+    .focus-chip.is-magnified {
+      animation: chipMagnifyPop 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow: 0 10px 22px -8px rgba(255, 50, 89, 0.55);
+      z-index: 2;
+    }
+
+    .tactile-bar {
+      position: relative;
+      overflow: hidden;
+      transform-origin: center;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+      will-change: transform;
+    }
+    .tactile-bar:hover {
+      transform: translateY(-1px) scale(1.012);
+    }
+    .tactile-bar:active,
+    .tactile-bar.is-pressing {
+      transform: scale(0.975);
+    }
+    .tactile-bar.is-magnified {
+      animation: barTapPulse 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.25);
+    }
+
+    .tactile-ripple {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+      animation: tactileRipple 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
     .bright-surface {
       background:
         radial-gradient(circle at 12% 0%, rgba(255, 50, 89, 0.12), transparent 42%),
@@ -59,8 +125,16 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .winter-snow-layer {
+      .winter-snow-layer,
+      .tactile-ripple {
         display: none;
+      }
+      .focus-chip,
+      .focus-chip.is-magnified,
+      .tactile-bar,
+      .tactile-bar.is-magnified {
+        animation: none !important;
+        transform: none !important;
       }
     }
   </style>
@@ -89,13 +163,13 @@
         <button
           type="button"
           onclick="toggleDeckTheme()"
-          class="hero-theme-btn text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition"
+          class="hero-theme-btn tactile-bar text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition"
         >
           ☀️ Bright
         </button>
         <a
           href="/auth/google"
-          class="inline-flex items-center justify-center rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-xs px-4 py-2 transition shadow-md shadow-rose-500/25"
+          class="tactile-bar inline-flex items-center justify-center rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-xs px-4 py-2 transition shadow-md shadow-rose-500/25"
         >
           Sign In
         </a>
@@ -121,7 +195,7 @@
         <div class="flex flex-wrap items-center gap-3 pt-1">
           <a
             href="/auth/google"
-            class="inline-flex items-center gap-2 rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-sm px-6 py-3 transition shadow-lg shadow-rose-500/25"
+            class="tactile-bar inline-flex items-center gap-2 rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-sm px-6 py-3 transition shadow-lg shadow-rose-500/25"
           >
             Continue with Google
             <span aria-hidden="true">→</span>
@@ -138,7 +212,7 @@
         <button
           type="button"
           onclick="openFeature('crowdRingArc', 'Live Crowd')"
-          class="relative z-10 w-48 h-48 sm:w-56 sm:h-56 rounded-full card-surface border-2 border-rose-200 flex flex-col items-center justify-center text-center p-4 hover:scale-[1.02] transition"
+          class="tactile-bar relative z-10 w-48 h-48 sm:w-56 sm:h-56 rounded-full card-surface border-2 border-rose-200 flex flex-col items-center justify-center text-center p-4 hover:scale-[1.02] transition"
         >
           <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Live Floor</p>
           <div id="heroCrowdCount" class="text-5xl font-black tabular-nums text-slate-900 my-1">0</div>
@@ -147,7 +221,7 @@
           </span>
         </button>
 
-        <button type="button" onclick="openFeature('actionDeck', '90m Auto-Guard')" class="hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute top-6 left-2 lg:left-6 text-left hover:border-rose-300 transition">
+        <button type="button" onclick="openFeature('actionDeck', '90m Auto-Guard')" class="tactile-bar hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute top-6 left-2 lg:left-6 text-left hover:border-rose-300 transition">
           <span class="text-lg">⏱️</span>
           <div>
             <div class="text-xs font-bold text-slate-900">90m Auto-Guard</div>
@@ -155,7 +229,7 @@
           </div>
         </button>
 
-        <button type="button" onclick="openFeature('actionDeck', 'Swipe Check-In')" class="hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute top-10 right-2 lg:right-4 text-left hover:border-rose-300 transition">
+        <button type="button" onclick="openFeature('actionDeck', 'Swipe Check-In')" class="tactile-bar hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute top-10 right-2 lg:right-4 text-left hover:border-rose-300 transition">
           <span class="text-lg">⚡</span>
           <div>
             <div class="text-xs font-bold text-slate-900">Swipe Check-In</div>
@@ -163,7 +237,7 @@
           </div>
         </button>
 
-        <button type="button" onclick="openFeature('memberStreak', 'Weekday Streak')" class="hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute bottom-12 left-0 lg:left-4 text-left hover:border-rose-300 transition">
+        <button type="button" onclick="openFeature('memberStreak', 'Weekday Streak')" class="tactile-bar hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute bottom-12 left-0 lg:left-4 text-left hover:border-rose-300 transition">
           <span class="text-lg">🔥</span>
           <div>
             <div class="text-xs font-bold text-slate-900">Weekday Streak</div>
@@ -171,7 +245,7 @@
           </div>
         </button>
 
-        <button type="button" onclick="openFeature('attendanceGrid', '14d / 30d History')" class="hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute bottom-6 right-4 lg:right-8 text-left hover:border-rose-300 transition">
+        <button type="button" onclick="openFeature('attendanceGrid', '14d / 30d History')" class="tactile-bar hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute bottom-6 right-4 lg:right-8 text-left hover:border-rose-300 transition">
           <span class="text-lg">📅</span>
           <div>
             <div class="text-xs font-bold text-slate-900">14d / 30d History</div>
@@ -179,7 +253,7 @@
           </div>
         </button>
 
-        <button type="button" onclick="openFeature('proteinWeight', 'Protein Calculator')" class="hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute top-1/2 -translate-y-1/2 right-0 text-left hover:border-rose-300 transition">
+        <button type="button" onclick="openFeature('proteinWeight', 'Protein Calculator')" class="tactile-bar hidden sm:flex items-center gap-2.5 card-surface border border-slate-200 rounded-2xl px-3.5 py-2.5 absolute top-1/2 -translate-y-1/2 right-0 text-left hover:border-rose-300 transition">
           <span class="text-lg">🥩</span>
           <div>
             <div class="text-xs font-bold text-slate-900">Protein Calc</div>
@@ -189,10 +263,10 @@
       </div>
 
       <div class="grid grid-cols-2 gap-2.5 sm:hidden">
-        <button type="button" onclick="openFeature('actionDeck', '90m Auto-Guard')" class="card-surface border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 text-left">⏱️ 90m Auto-Guard</button>
-        <button type="button" onclick="openFeature('actionDeck', 'Swipe Check-In')" class="card-surface border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 text-left">⚡ Swipe Check-In</button>
-        <button type="button" onclick="openFeature('memberStreak', 'Weekday Streak')" class="card-surface border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 text-left">🔥 Weekday Streak</button>
-        <button type="button" onclick="openFeature('proteinWeight', 'Protein Calculator')" class="card-surface border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 text-left">🥩 Protein Calc</button>
+        <button type="button" onclick="openFeature('actionDeck', '90m Auto-Guard')" class="tactile-bar card-surface border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 text-left">⏱️ 90m Auto-Guard</button>
+        <button type="button" onclick="openFeature('actionDeck', 'Swipe Check-In')" class="tactile-bar card-surface border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 text-left">⚡ Swipe Check-In</button>
+        <button type="button" onclick="openFeature('memberStreak', 'Weekday Streak')" class="tactile-bar card-surface border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 text-left">🔥 Weekday Streak</button>
+        <button type="button" onclick="openFeature('proteinWeight', 'Protein Calculator')" class="tactile-bar card-surface border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 text-left">🥩 Protein Calc</button>
       </div>
     </div>
 
@@ -321,11 +395,11 @@
             id="themeToggleBtn"
             onclick="toggleDeckTheme()"
             title="Switch theme"
-            class="text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition"
+            class="tactile-bar text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition"
           >
             ☀️ Bright
           </button>
-          <a href="/auth/logout" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+          <a href="/auth/logout" class="tactile-bar text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
             Sign out
           </a>
         </div>
@@ -428,21 +502,21 @@
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Session Focus</span>
                 <span id="recentFocusBadge" class="text-[11px] text-slate-400"></span>
               </div>
-              <div id="focusChips" class="flex flex-wrap gap-1.5" role="group" aria-label="Workout focus tags">
+              <div id="focusChips" class="flex flex-wrap gap-1.5 py-0.5" role="group" aria-label="Workout focus tags">
                 <button type="button" data-focus="Strength" onclick="selectWorkoutFocus('Strength')"
-                  class="focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-[#ff3259] text-white border-[#ff3259]">
+                  class="focus-chip is-magnified px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-[#ff3259] text-white border-[#ff3259]">
                   Strength
                 </button>
                 <button type="button" data-focus="Cardio" onclick="selectWorkoutFocus('Cardio')"
-                  class="focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-rose-300">
+                  class="focus-chip px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-700 border-slate-200 hover:border-rose-300">
                   Cardio
                 </button>
                 <button type="button" data-focus="Mobility" onclick="selectWorkoutFocus('Mobility')"
-                  class="focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-rose-300">
+                  class="focus-chip px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-700 border-slate-200 hover:border-rose-300">
                   Mobility
                 </button>
                 <button type="button" data-focus="Quick Session" onclick="selectWorkoutFocus('Quick Session')"
-                  class="focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-rose-300">
+                  class="focus-chip px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-700 border-slate-200 hover:border-rose-300">
                   Quick Session
                 </button>
               </div>
@@ -468,7 +542,7 @@
             </div>
             <div
               id="swipeTrack"
-              class="relative h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden select-none touch-none flex items-center justify-center"
+              class="tactile-bar relative h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden select-none touch-none flex items-center justify-center"
             >
               <div id="swipeFill" class="absolute inset-y-0 left-0 w-0 bg-gradient-to-r from-rose-500/20 to-amber-400/20 pointer-events-none"></div>
               <span id="swipeLabel" class="relative z-10 text-xs font-semibold text-slate-500 pointer-events-none">
@@ -485,10 +559,10 @@
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <button id="checkInBtn" onclick="doCheckIn()" class="rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold py-2.5 px-3 text-xs transition shadow-sm">
+            <button id="checkInBtn" onclick="doCheckIn()" class="tactile-bar rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold py-2.5 px-3 text-xs transition shadow-sm">
               Check In
             </button>
-            <button id="checkOutBtn" onclick="doCheckOut()" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-3 text-xs transition">
+            <button id="checkOutBtn" onclick="doCheckOut()" class="tactile-bar rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-3 text-xs transition">
               Check Out
             </button>
           </div>
@@ -503,8 +577,8 @@
             <div id="attendanceSummary" class="text-xs text-slate-500">Loading last 14 days…</div>
           </div>
           <div class="flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-xs font-semibold">
-            <button type="button" id="range14" onclick="loadAttendance(14)" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">14d</button>
-            <button type="button" id="range30" onclick="loadAttendance(30)" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900">30d</button>
+            <button type="button" id="range14" onclick="loadAttendance(14)" class="tactile-bar px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">14d</button>
+            <button type="button" id="range30" onclick="loadAttendance(30)" class="tactile-bar px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900">30d</button>
           </div>
         </div>
         <div id="attendanceGrid" class="grid grid-cols-7 gap-2"></div>
@@ -529,8 +603,8 @@
             <div class="text-xs text-slate-500">Estimate target grams/day by goal</div>
           </div>
           <div class="flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-xs font-semibold">
-            <button type="button" id="unitKg" onclick="setProteinUnit('kg')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">kg</button>
-            <button type="button" id="unitLbs" onclick="setProteinUnit('lbs')" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900">lbs</button>
+            <button type="button" id="unitKg" onclick="setProteinUnit('kg')" class="tactile-bar px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">kg</button>
+            <button type="button" id="unitLbs" onclick="setProteinUnit('lbs')" class="tactile-bar px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900">lbs</button>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -552,7 +626,7 @@
             <div id="proteinTarget" class="text-xl font-black tabular-nums text-[#ff3259]">— g / day</div>
             <div id="proteinSplit" class="text-xs text-slate-500">Enter your weight to calculate</div>
           </div>
-          <button type="button" onclick="calculateProtein(true)" class="shrink-0 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-800 transition">
+          <button type="button" onclick="calculateProtein(true)" class="tactile-bar shrink-0 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-800 transition">
             Recalc
           </button>
         </div>
@@ -587,7 +661,7 @@
           />
           <button
             type="submit"
-            class="sm:col-span-3 rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-xs py-2 px-4 transition shadow-sm"
+            class="tactile-bar sm:col-span-3 rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-xs py-2 px-4 transition shadow-sm"
           >
             + Add Reminder
           </button>
@@ -603,7 +677,7 @@
             <h2 class="text-sm font-bold text-slate-900">Workout Motivation</h2>
             <p class="text-xs text-slate-500">Notes from people keeping their floor routine alive.</p>
           </div>
-          <button type="button" onclick="shuffleMotivation()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+          <button type="button" onclick="shuffleMotivation()" class="tactile-bar text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
             Shuffle cards
           </button>
         </div>
@@ -634,14 +708,14 @@
       <div class="flex flex-col gap-2.5 pt-1">
         <a
           href="/auth/google"
-          class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-sm py-2.5 transition shadow-md shadow-rose-500/20"
+          class="tactile-bar w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#ff3259] hover:bg-[#e6244a] text-white font-semibold text-sm py-2.5 transition shadow-md shadow-rose-500/20"
         >
           Continue with Google
         </a>
         <button
           type="button"
           onclick="closeAuthModal()"
-          class="w-full rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs py-2 transition"
+          class="tactile-bar w-full rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs py-2 transition"
         >
           Maybe later
         </button>
@@ -705,7 +779,7 @@
       const html = MOTIVATION_CARDS.map((item) => {
         const initials = item.name.split(" ").map((p) => p[0]).join("").slice(0, 2);
         return `
-          <article class="card-surface rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
+          <article class="tactile-bar card-surface rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
             <div class="relative h-44 bg-slate-900 overflow-hidden">
               <img
                 src="${item.photo}"
@@ -791,7 +865,7 @@
         .map((g) => {
           const isDue = !g.done && g.targetDate && g.targetDate <= todayStr;
           return `
-            <div class="flex items-center justify-between gap-3 rounded-xl border ${isDue ? "border-amber-300 bg-amber-50/70" : "border-slate-200 bg-white"} px-3.5 py-2.5">
+            <div class="tactile-bar flex items-center justify-between gap-3 rounded-xl border ${isDue ? "border-amber-300 bg-amber-50/70" : "border-slate-200 bg-white"} px-3.5 py-2.5">
               <label class="flex items-center gap-3 min-w-0 cursor-pointer flex-1">
                 <input type="checkbox" ${g.done ? "checked" : ""} onchange="toggleGoal('${g.id}')" class="w-4 h-4 accent-[#ff3259] rounded" />
                 <div class="min-w-0">
@@ -894,8 +968,8 @@
 
       const label = isFrost ? "❄️ Frost" : "☀️ Bright";
       const cls = isFrost
-        ? "text-xs font-semibold px-3 py-1.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 hover:bg-sky-200 transition"
-        : "text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition";
+        ? "tactile-bar text-xs font-semibold px-3 py-1.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 hover:bg-sky-200 transition"
+        : "tactile-bar text-xs font-semibold px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition";
       if (btn) { btn.textContent = label; btn.className = cls; }
       if (heroBtn) { heroBtn.textContent = label; heroBtn.className = `hero-theme-btn ${cls}`; }
       try { localStorage.setItem("fitdossier_theme", isFrost ? "frost" : "bright"); } catch {}
@@ -1121,9 +1195,9 @@
     async function loadAttendance(days = currentAttendanceDays) {
       currentAttendanceDays = days;
       document.getElementById("range14").className =
-        days === 14 ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
+        days === 14 ? "tactile-bar px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "tactile-bar px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
       document.getElementById("range30").className =
-        days === 30 ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
+        days === 30 ? "tactile-bar px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "tactile-bar px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
 
       const grid = document.getElementById("attendanceGrid");
       const summary = document.getElementById("attendanceSummary");
@@ -1147,7 +1221,7 @@
           const timeLabel = item.first_check_in
             ? new Date(item.first_check_in + "Z").toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
             : "Absent";
-          return `<button type="button" title="${item.date}: ${item.present ? `Present (${timeLabel})` : "Absent"}" onclick="document.getElementById('attendanceDetail').textContent = '${item.date} · ${item.present ? `In ${timeLabel}` : "Absent"}'" class="h-9 rounded-lg border text-xs font-bold tabular-nums flex items-center justify-center transition ${style} ${ring}">${Number(dayNum)}</button>`;
+          return `<button type="button" title="${item.date}: ${item.present ? `Present (${timeLabel})` : "Absent"}" onclick="document.getElementById('attendanceDetail').textContent = '${item.date} · ${item.present ? `In ${timeLabel}` : "Absent"}'" class="tactile-bar h-9 rounded-lg border text-xs font-bold tabular-nums flex items-center justify-center transition ${style} ${ring}">${Number(dayNum)}</button>`;
         }).join("");
       } catch {
         summary.textContent = "Attendance history unavailable";
@@ -1178,13 +1252,21 @@
       return `fitdossier_focus_history_${userKey}`;
     }
 
+    function triggerMagnifyPop(btn, className = "is-magnified") {
+      if (!btn) return;
+      btn.classList.remove(className);
+      void btn.offsetWidth;
+      btn.classList.add(className);
+    }
+
     function selectWorkoutFocus(focus) {
       selectedFocus = focus || "Strength";
       document.querySelectorAll("#focusChips .focus-chip").forEach((btn) => {
         const active = btn.dataset.focus === selectedFocus;
         btn.className = active
-          ? "focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-[#ff3259] text-white border-[#ff3259]"
-          : "focus-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:border-rose-300";
+          ? "focus-chip is-magnified px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-[#ff3259] text-white border-[#ff3259]"
+          : "focus-chip px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-700 border-slate-200 hover:border-rose-300";
+        if (active) triggerMagnifyPop(btn, "is-magnified");
       });
     }
 
@@ -1420,8 +1502,8 @@
       }
       proteinUnit = unit;
       document.getElementById("proteinUnitLabel").textContent = unit;
-      document.getElementById("unitKg").className = unit === "kg" ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
-      document.getElementById("unitLbs").className = unit === "lbs" ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
+      document.getElementById("unitKg").className = unit === "kg" ? "tactile-bar px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "tactile-bar px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
+      document.getElementById("unitLbs").className = unit === "lbs" ? "tactile-bar px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "tactile-bar px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900";
       calculateProtein();
     }
 
@@ -1452,6 +1534,38 @@
         if (saved.weight) document.getElementById("proteinWeight").value = saved.weight;
         if (saved.unit) setProteinUnit(saved.unit);
       } catch {}
+    })();
+
+    (function initTactileFeedback() {
+      document.addEventListener("pointerdown", (e) => {
+        const target = e.target.closest(".focus-chip, .tactile-bar");
+        if (!target) return;
+        target.classList.add("is-pressing");
+
+        const rect = target.getBoundingClientRect();
+        const ripple = document.createElement("span");
+        ripple.className = "tactile-ripple";
+        ripple.style.left = `${e.clientX - rect.left}px`;
+        ripple.style.top = `${e.clientY - rect.top}px`;
+        target.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 500);
+      });
+
+      const releasePress = (e) => {
+        const target = e.target?.closest?.(".focus-chip, .tactile-bar");
+        if (target) {
+          target.classList.remove("is-pressing");
+          if (target.classList.contains("tactile-bar")) {
+            triggerMagnifyPop(target, "is-magnified");
+            setTimeout(() => target.classList.remove("is-magnified"), 320);
+          }
+        } else {
+          document.querySelectorAll(".is-pressing").forEach((el) => el.classList.remove("is-pressing"));
+        }
+      };
+
+      document.addEventListener("pointerup", releasePress);
+      document.addEventListener("pointercancel", releasePress);
     })();
 
     (function initWinterSnow() {
